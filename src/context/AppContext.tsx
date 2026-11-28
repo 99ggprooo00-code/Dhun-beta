@@ -24,7 +24,13 @@ import type {
   Song,
   ThemeMode,
 } from "../types/dhun";
-import { API_SOURCES, CatalogueSource, streamProxyUrl } from "../services/api";
+import {
+  API_SOURCES,
+  CatalogueSource,
+  fallbackStreamProxyUrl,
+  resolvePlayableStream,
+  streamProxyUrl,
+} from "../services/api";
 import {
   addToPlaylistInLibrary,
   createPlaylistInLibrary,
@@ -193,6 +199,7 @@ interface AppContextValue {
   currentTrack: Song | null;
   playbackStatus: PlaybackStatus;
   playbackError: string | null;
+  streamNotice: string | null;
   currentTime: number;
   duration: number;
   isPlayerExpanded: boolean;
@@ -202,6 +209,7 @@ interface AppContextValue {
   suggestions: Song[];
   playQueue: (tracks: Song[], startIndex?: number) => void;
   playTrack: (song: Song) => void;
+  retryPlayback: () => void;
   togglePlayPause: () => void;
   seekTo: (seconds: number) => void;
   nextTrack: () => void;
@@ -216,9 +224,10 @@ interface AppContextValue {
   sleepTimerRemainingSec: number | null;
   setSleepTimerMinutes: (minutes: number | null) => void;
 
-  // Equalizer
+  // Equalizer & Visualizer
   equalizer: EqualizerState;
   eqCorsNote: string | null;
+  analyserNode: AnalyserNode | null;
   setEqualizerEnabled: (enabled: boolean) => void;
   setEqualizerPreset: (presetId: string) => void;
   setEqualizerBand: (bandIndex: number, gainDb: number) => void;
@@ -285,6 +294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [queueIndex, setQueueIndex] = useState<number>(-1);
   const [playbackStatus, setPlaybackStatus] = useState<PlaybackStatus>("idle");
   const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [streamNotice, setStreamNotice] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<number>(0);
   const [duration, setDuration] = useState<number>(0);
   const [muted, setMuted] = useState<boolean>(false);
@@ -292,6 +302,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [suggestions, setSuggestions] = useState<Song[]>([]);
   const [sleepTimerRemainingSec, setSleepTimerRemainingSec] = useState<number | null>(null);
   const [eqCorsNote, setEqCorsNote] = useState<string | null>(null);
+  const [analyserNode, setAnalyserNode] = useState<AnalyserNode | null>(null);
 
   // Lyrics state
   const [lyrics, setLyrics] = useState<LyricsState>({
@@ -322,6 +333,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const eqEngineRef = useRef<WebAudioEqualizer | null>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
   const playTokenRef = useRef<number>(0);
+  const streamProbeAbortRef = useRef<AbortController | null>(null);
+  const activePlaybackMetaRef = useRef<{
+    song: Song | null;
+    mode: "offline" | "ytm" | "ytm-retry" | "fallback";
+    retriedMidstream: boolean;
+    fallbackAttempted: boolean;
+  }>({ song: null, mode: "ytm", retriedMidstream: false, fallbackAttempted: false });
   const recordedPlayIdRef = useRef<string | null>(null);
   const radioFetchingForIdRef = useRef<string | null>(null);
   const radioContinuationRef = useRef<string | null>(null);
@@ -482,11 +500,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!audioRef.current || !eqEngineRef.current) return;
     if (!extras.equalizer.enabled) {
-      eqEngineRef.current.attachAndApply(audioRef.current, extras.equalizer);
+      eqEngineRef.current.attachAndApply(audioRef.current, extras.equalizer, Boolean(currentTrack));
+      setAnalyserNode(eqEngineRef.current.getAnalyser());
       setEqCorsNote(null);
       return;
     }
-    const ok = eqEngineRef.current.attachAndApply(audioRef.current, extras.equalizer);
+    const ok = eqEngineRef.current.attachAndApply(audioRef.current, extras.equalizer, true);
+    setAnalyserNode(eqEngineRef.current.getAnalyser());
     if (!ok) {
       setEqCorsNote("Browser audio filtering could not attach to this stream; standard playback remains active.");
     } else {
@@ -494,14 +514,52 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [extras.equalizer, currentTrack?.id]);
 
-  // Load track stream into <audio>
+  // Probe candidate stream before handing to <audio> so HTTP 502/403 can retry & fall back cleanly
+  const probePlayableStream = useCallback(
+    async (
+      url: string,
+      signal: AbortSignal,
+    ): Promise<{ ok: boolean; error?: string; source?: string; isPreview?: boolean }> => {
+      try {
+        const res = await fetch(url, {
+          method: "GET",
+          headers: { Range: "bytes=0-1" },
+          cache: "no-store",
+          signal,
+        });
+        if (res.ok || res.status === 206) {
+          void res.body?.cancel().catch(() => {});
+          return {
+            ok: true,
+            source: res.headers.get("x-dhun-stream-source") ?? undefined,
+            isPreview: res.headers.get("x-dhun-stream-preview") === "1",
+          };
+        }
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        return { ok: false, error: body?.error || `Stream returned HTTP ${res.status}` };
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") {
+          return { ok: false, error: "aborted" };
+        }
+        return { ok: false, error: (err as Error)?.message || "Network error probing stream" };
+      }
+    },
+    [],
+  );
+
+  // Load track stream into <audio> with automatic retry + fallback audio resolution
   const startPlaybackForTrack = useCallback(
-    async (song: Song) => {
+    async (song: Song, opts?: { forcePrimaryRetry?: boolean }) => {
       const audio = audioRef.current;
       if (!audio) return;
       const token = ++playTokenRef.current;
+      streamProbeAbortRef.current?.abort();
+      const probeAc = new AbortController();
+      streamProbeAbortRef.current = probeAc;
+
       recordedPlayIdRef.current = null;
       setPlaybackError(null);
+      setStreamNotice(null);
       setCurrentTime(0);
       setDuration(song.duration || 0);
 
@@ -511,6 +569,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       if (song.demo) {
+        activePlaybackMetaRef.current = { song, mode: "offline", retriedMidstream: false, fallbackAttempted: true };
         audio.pause();
         audio.removeAttribute("src");
         audio.load();
@@ -520,9 +579,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       setPlaybackStatus("loading");
+      const country = library.settings.countryCode || "US";
 
-      // Prefer offline downloaded audio if present, otherwise use same-origin YTM proxy stream
+      // 1. Prefer offline downloaded audio if present
       let streamUrl = "";
+      let resolvedMode: "offline" | "ytm" | "ytm-retry" | "fallback" = "ytm";
+      let notice: string | null = null;
+      let primaryFailureReason = "";
+
       const offlineUrl = await getOfflineAudioObjectUrl(song.id);
       if (token !== playTokenRef.current) {
         if (offlineUrl) URL.revokeObjectURL(offlineUrl);
@@ -531,22 +595,84 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (offlineUrl) {
         activeObjectUrlRef.current = offlineUrl;
         streamUrl = offlineUrl;
+        resolvedMode = "offline";
       } else {
-        streamUrl =
-          song.stream && song.stream.startsWith("/api/ytm/stream/")
-            ? song.stream
-            : streamProxyUrl(song.id, library.settings.countryCode || "US");
+        const resolved = await resolvePlayableStream(
+          song.id,
+          {
+            country,
+            quality: "high",
+            retry: Boolean(opts?.forcePrimaryRetry),
+            title: song.title,
+            artist: song.artist,
+          },
+          probeAc.signal,
+        ).catch(() => null);
+
+        if (token !== playTokenRef.current || probeAc.signal.aborted) return;
+
+        if (resolved?.ok && resolved.streamUrl) {
+          streamUrl = resolved.streamUrl;
+          if (resolved.source === "ytm-retry") {
+            resolvedMode = "ytm-retry";
+          } else if (resolved.source.startsWith("fallback-")) {
+            resolvedMode = "fallback";
+            notice = resolved.isPreview
+              ? "30s audio preview active (YTM stream blocked on host)"
+              : "Fallback audio stream active";
+          } else {
+            resolvedMode = "ytm";
+          }
+        } else {
+          primaryFailureReason = resolved?.error || resolved?.primaryError || "";
+          if (song.title) {
+            const fbUrl = fallbackStreamProxyUrl(song.id, song.title, song.artist);
+            const fbCheck = await probePlayableStream(fbUrl, probeAc.signal);
+            if (token !== playTokenRef.current || probeAc.signal.aborted) return;
+            if (fbCheck.ok) {
+              streamUrl = fbUrl;
+              resolvedMode = "fallback";
+              notice = fbCheck.isPreview
+                ? "30s audio preview active (YTM stream blocked on host)"
+                : "Fallback audio stream active";
+            }
+          }
+        }
       }
 
       if (!streamUrl) {
+        activePlaybackMetaRef.current = {
+          song,
+          mode: "ytm",
+          retriedMidstream: true,
+          fallbackAttempted: true,
+        };
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
         setPlaybackStatus("error");
-        setPlaybackError("This track has no playable stream URL.");
+        setPlaybackError(
+          primaryFailureReason || "No playable audio stream was found for this track.",
+        );
         return;
       }
 
-      audio.crossOrigin = extras.equalizer.enabled ? "anonymous" : null;
+      activePlaybackMetaRef.current = {
+        song,
+        mode: resolvedMode,
+        retriedMidstream: resolvedMode === "ytm-retry",
+        fallbackAttempted: resolvedMode === "fallback",
+      };
+      setStreamNotice(notice);
+
+      audio.crossOrigin = "anonymous";
       audio.src = streamUrl;
       audio.load();
+
+      if (eqEngineRef.current) {
+        eqEngineRef.current.attachAndApply(audio, extras.equalizer, true);
+        setAnalyserNode(eqEngineRef.current.getAnalyser());
+      }
 
       try {
         await audio.play();
@@ -584,7 +710,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
     },
-    [commitLibrary, extras.equalizer.enabled, library.settings.countryCode, library.settings.recordHistory],
+    [
+      commitLibrary,
+      extras.equalizer,
+      library.settings.countryCode,
+      library.settings.recordHistory,
+      probePlayableStream,
+    ],
   );
 
   // Advance track helpers
@@ -619,7 +751,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void startPlaybackForTrack(queue[prevIdx]);
   }, [library.settings.repeat, queue, queueIndex, startPlaybackForTrack]);
 
-  // Attach HTMLAudioElement listeners
+  // Attach HTMLAudioElement listeners with mid-stream retry & fallback recovery
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -630,7 +762,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setDuration(audio.duration);
       }
     };
-    const onPlay = () => setPlaybackStatus("playing");
+    const onPlay = () => {
+      setPlaybackStatus("playing");
+      if (eqEngineRef.current) {
+        eqEngineRef.current.attachAndApply(audio, extras.equalizer, true);
+        setAnalyserNode(eqEngineRef.current.getAnalyser());
+      }
+    };
     const onPause = () => {
       setPlaybackStatus((prev) => (prev === "ended" || prev === "error" || prev === "idle" ? prev : "paused"));
     };
@@ -638,11 +776,64 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const onPlaying = () => setPlaybackStatus("playing");
     const onEnded = () => nextTrack();
     const onError = () => {
+      const currentSrc = audio.getAttribute("src") || "";
+      if (!currentSrc) return;
+      const tokenAtError = playTokenRef.current;
+      const meta = activePlaybackMetaRef.current;
+      const resumeAt = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+
+      // Attempt automatic mid-stream recovery before reporting failure
+      if (meta.song && (!meta.retriedMidstream || !meta.fallbackAttempted)) {
+        const song = meta.song;
+        const country = library.settings.countryCode || "US";
+        setPlaybackStatus("loading");
+        void (async () => {
+          const ac = new AbortController();
+          if (!meta.retriedMidstream && meta.mode === "ytm") {
+            meta.retriedMidstream = true;
+            const retryUrl = streamProxyUrl(song.id, country, "high", true);
+            const check = await probePlayableStream(retryUrl, ac.signal);
+            if (tokenAtError !== playTokenRef.current) return;
+            if (check.ok) {
+              meta.mode = "ytm-retry";
+              audio.src = retryUrl;
+              audio.load();
+              if (resumeAt > 1) audio.currentTime = resumeAt;
+              await audio.play().catch(() => {});
+              return;
+            }
+          }
+          if (!meta.fallbackAttempted) {
+            meta.fallbackAttempted = true;
+            const fbUrl = fallbackStreamProxyUrl(song.id, song.title, song.artist);
+            const fbCheck = await probePlayableStream(fbUrl, ac.signal);
+            if (tokenAtError !== playTokenRef.current) return;
+            if (fbCheck.ok) {
+              meta.mode = "fallback";
+              setStreamNotice(
+                fbCheck.isPreview
+                  ? "30s audio preview active (YTM stream blocked on host)"
+                  : "Fallback audio stream active",
+              );
+              audio.src = fbUrl;
+              audio.load();
+              await audio.play().catch(() => {});
+              return;
+            }
+          }
+          if (tokenAtError !== playTokenRef.current) return;
+          setPlaybackStatus("error");
+          setPlaybackError("The audio stream could not be decoded or reached.");
+        })();
+        return;
+      }
+
       setPlaybackStatus("error");
       const src = audio.currentSrc || audio.src || "";
-      if (src.includes("/api/ytm/stream/")) {
+      if (src.includes("/api/ytm/stream")) {
         void fetch(src, { headers: { Range: "bytes=0-15" } })
           .then(async (res) => {
+            if (tokenAtError !== playTokenRef.current) return;
             if (!res.ok) {
               const body = (await res.json().catch(() => null)) as { error?: string } | null;
               if (body?.error) {
@@ -653,7 +844,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setPlaybackError("The audio stream could not be decoded or reached.");
           })
           .catch(() => {
-            setPlaybackError("The audio stream could not be decoded or reached.");
+            if (tokenAtError === playTokenRef.current) {
+              setPlaybackError("The audio stream could not be decoded or reached.");
+            }
           });
       } else {
         setPlaybackError("The audio stream could not be decoded or reached.");
@@ -678,7 +871,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       audio.removeEventListener("ended", onEnded);
       audio.removeEventListener("error", onError);
     };
-  }, [nextTrack]);
+  }, [extras.equalizer, library.settings.countryCode, nextTrack, probePlayableStream]);
 
   // Fetch Related tracks via InnerTube /next + Seamless Endless Radio refill
   useEffect(() => {
@@ -898,6 +1091,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     [playQueue, queue, startPlaybackForTrack],
   );
+
+  const retryPlayback = useCallback(() => {
+    if (!currentTrack) return;
+    void startPlaybackForTrack(currentTrack, { forcePrimaryRetry: true });
+  }, [currentTrack, startPlaybackForTrack]);
 
   const togglePlayPause = useCallback(() => {
     const audio = audioRef.current;
@@ -1455,7 +1653,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           song.stream && song.stream.startsWith("/api/ytm/stream/")
             ? song.stream
             : streamProxyUrl(song.id, library.settings.countryCode || "US");
-        const item = await downloadTrackOffline(song, streamUrl);
+        let item: DownloadItem;
+        try {
+          item = await downloadTrackOffline(song, streamUrl);
+        } catch {
+          item = await downloadTrackOffline(
+            song,
+            fallbackStreamProxyUrl(song.id, song.title, song.artist),
+          );
+        }
         setDownloads((prev) => [item, ...prev.filter((d) => d.songId !== song.id)]);
         showToast(`Saved "${song.title}" for offline playback`);
       } catch (err) {
@@ -1531,6 +1737,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     currentTrack,
     playbackStatus,
     playbackError,
+    streamNotice,
     currentTime,
     duration,
     isPlayerExpanded,
@@ -1540,6 +1747,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     suggestions,
     playQueue,
     playTrack,
+    retryPlayback,
     togglePlayPause,
     seekTo,
     nextTrack,
@@ -1555,6 +1763,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSleepTimerMinutes,
     equalizer: extras.equalizer ?? DEFAULT_EQUALIZER_STATE,
     eqCorsNote,
+    analyserNode,
     setEqualizerEnabled,
     setEqualizerPreset,
     setEqualizerBand,

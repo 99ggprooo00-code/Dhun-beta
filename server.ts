@@ -8,6 +8,7 @@ import {
   type SearchFilterKey,
 } from "./server/innertube.ts";
 import { OwnClientStreamResolver, proxyStreamRequest } from "./server/streamResolver.ts";
+import { proxyFallbackAudioRequest, resolveFallbackAudio } from "./server/fallbackAudio.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.DHUN_PORT) || 3000;
@@ -207,6 +208,90 @@ async function startServer() {
     } catch (err) {
       if (!res.headersSent) {
         res.status(502).json({ error: (err as Error)?.message ?? "Stream resolution failed" });
+      }
+    }
+  });
+
+  app.get("/api/ytm/stream-resolve/:videoId", async (req, res) => {
+    const videoId = req.params.videoId;
+    if (!VIDEO_ID_RE.test(videoId)) {
+      res.status(400).json({ error: "Invalid videoId" });
+      return;
+    }
+    const quality = parseQuality(req.query.quality);
+    const country = normalizeCountry(typeof req.query.country === "string" ? req.query.country : undefined);
+    const forceRetry = req.query.retry === "1";
+    const title = typeof req.query.title === "string" ? req.query.title.trim().slice(0, 160) : "";
+    const artist = typeof req.query.artist === "string" ? req.query.artist.trim().slice(0, 160) : "";
+
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      await streamResolver.resolve(videoId, quality, country, forceRetry);
+      const qs = new URLSearchParams({ quality, country });
+      if (forceRetry) qs.set("retry", "1");
+      res.json({
+        ok: true,
+        source: "ytm",
+        isPreview: false,
+        streamUrl: `/api/ytm/stream/${encodeURIComponent(videoId)}?${qs.toString()}`,
+      });
+      return;
+    } catch (firstErr) {
+      // Automatic retry once with cache refresh unless already forced
+      if (!forceRetry) {
+        try {
+          await streamResolver.resolve(videoId, quality, country, true);
+          const qs = new URLSearchParams({ quality, country, retry: "1" });
+          res.json({
+            ok: true,
+            source: "ytm-retry",
+            isPreview: false,
+            streamUrl: `/api/ytm/stream/${encodeURIComponent(videoId)}?${qs.toString()}`,
+          });
+          return;
+        } catch {
+          // continue to fallback source
+        }
+      }
+
+      if (title) {
+        const fb = await resolveFallbackAudio(videoId, title, artist).catch(() => null);
+        if (fb) {
+          const qs = new URLSearchParams({ videoId, title, artist });
+          res.json({
+            ok: true,
+            source: fb.sourceLabel,
+            isPreview: fb.isPreview,
+            streamUrl: `/api/ytm/stream-fallback?${qs.toString()}`,
+            primaryError: (firstErr as Error)?.message ?? "Primary stream unavailable",
+          });
+          return;
+        }
+      }
+
+      res.json({
+        ok: false,
+        source: "none",
+        isPreview: false,
+        streamUrl: null,
+        error: (firstErr as Error)?.message ?? "No playable stream resolved",
+      });
+    }
+  });
+
+  app.get("/api/ytm/stream-fallback", async (req, res) => {
+    const videoId = typeof req.query.videoId === "string" ? req.query.videoId.trim() : "";
+    const title = typeof req.query.title === "string" ? req.query.title.trim().slice(0, 160) : "";
+    const artist = typeof req.query.artist === "string" ? req.query.artist.trim().slice(0, 160) : "";
+    if (!VIDEO_ID_RE.test(videoId) || !title) {
+      res.status(400).json({ error: "Invalid videoId or missing title" });
+      return;
+    }
+    try {
+      await proxyFallbackAudioRequest(req, res, videoId, title, artist);
+    } catch (err) {
+      if (!res.headersSent) {
+        res.status(502).json({ error: (err as Error)?.message ?? "Fallback audio stream failed" });
       }
     }
   });

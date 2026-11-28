@@ -165,8 +165,46 @@ export interface CatalogueSourceStatus {
   attempts: HostAttempt[];
 }
 
-export function streamProxyUrl(videoId: string, country = "US", quality = "high"): string {
-  return `/api/ytm/stream/${encodeURIComponent(videoId)}?quality=${encodeURIComponent(quality)}&country=${encodeURIComponent(country)}`;
+export function streamProxyUrl(videoId: string, country = "US", quality = "high", retry = false): string {
+  const qs = new URLSearchParams({ quality, country });
+  if (retry) qs.set("retry", "1");
+  return `/api/ytm/stream/${encodeURIComponent(videoId)}?${qs.toString()}`;
+}
+
+export function fallbackStreamProxyUrl(videoId: string, title: string, artist = ""): string {
+  const qs = new URLSearchParams({
+    videoId,
+    title: title.slice(0, 160),
+    artist: artist.slice(0, 160),
+  });
+  return `/api/ytm/stream-fallback?${qs.toString()}`;
+}
+
+export interface StreamResolutionResult {
+  ok: boolean;
+  source: string;
+  isPreview: boolean;
+  streamUrl: string | null;
+  primaryError?: string;
+  error?: string;
+}
+
+export async function resolvePlayableStream(
+  videoId: string,
+  opts: { country?: string; quality?: string; retry?: boolean; title?: string; artist?: string },
+  signal?: AbortSignal,
+): Promise<StreamResolutionResult> {
+  const qs = new URLSearchParams({
+    quality: opts.quality ?? "high",
+    country: opts.country ?? "US",
+  });
+  if (opts.retry) qs.set("retry", "1");
+  if (opts.title) qs.set("title", opts.title.slice(0, 160));
+  if (opts.artist) qs.set("artist", opts.artist.slice(0, 160));
+  return fetchYtmJson<StreamResolutionResult>(
+    `/api/ytm/stream-resolve/${encodeURIComponent(videoId)}?${qs.toString()}`,
+    signal,
+  );
 }
 
 export class CatalogueSource {

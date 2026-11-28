@@ -68,26 +68,41 @@ export function findMatchingPreset(gainsDb: number[], preampDb: number): Equaliz
 }
 
 /**
- * Safe Web Audio 10-band equalizer engine.
- * Only attaches an AudioContext + BiquadFilterNode chain if explicitly enabled
- * and never breaks playback if Web Audio is unavailable or restricted.
+ * Safe Web Audio 10-band equalizer + shared AnalyserNode engine.
+ * Shares a single MediaElementAudioSourceNode for both EQ filtering and
+ * real-time canvas audio visualization without breaking playback if Web Audio is unavailable.
  */
 export class WebAudioEqualizer {
   private ctx: AudioContext | null = null;
   private source: MediaElementAudioSourceNode | null = null;
   private preampNode: GainNode | null = null;
   private filters: BiquadFilterNode[] = [];
+  private analyserNode: AnalyserNode | null = null;
   private attachedEl: HTMLAudioElement | null = null;
   private failed = false;
 
-  attachAndApply(audioEl: HTMLAudioElement | null, state: EqualizerState): boolean {
+  getAnalyser(): AnalyserNode | null {
+    return this.analyserNode;
+  }
+
+  getContext(): AudioContext | null {
+    return this.ctx;
+  }
+
+  attachAndApply(
+    audioEl: HTMLAudioElement | null,
+    state: EqualizerState,
+    requireAnalyser = false,
+  ): boolean {
     if (!audioEl) return false;
-    if (!state.enabled && !this.ctx) return true;
+    if (!state.enabled && !requireAnalyser && !this.ctx) return true;
     if (this.failed) return false;
 
     try {
       if (!this.ctx) {
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) {
           this.failed = true;
           return false;
@@ -104,12 +119,19 @@ export class WebAudioEqualizer {
         this.preampNode = this.ctx.createGain();
         this.filters = EQUALIZER_BANDS.map((band) => {
           const filter = this.ctx!.createBiquadFilter();
-          filter.type = band.index === 0 ? "lowshelf" : band.index === EQUALIZER_BANDS.length - 1 ? "highshelf" : "peaking";
+          filter.type =
+            band.index === 0 ? "lowshelf" : band.index === EQUALIZER_BANDS.length - 1 ? "highshelf" : "peaking";
           filter.frequency.value = band.freqHz;
           filter.Q.value = 1.25;
           filter.gain.value = 0;
           return filter;
         });
+
+        this.analyserNode = this.ctx.createAnalyser();
+        this.analyserNode.fftSize = 256;
+        this.analyserNode.smoothingTimeConstant = 0.82;
+        this.analyserNode.minDecibels = -88;
+        this.analyserNode.maxDecibels = -18;
 
         let cursor: AudioNode = this.source;
         cursor.connect(this.preampNode);
@@ -118,7 +140,8 @@ export class WebAudioEqualizer {
           cursor.connect(filter);
           cursor = filter;
         }
-        cursor.connect(this.ctx.destination);
+        cursor.connect(this.analyserNode);
+        this.analyserNode.connect(this.ctx.destination);
       }
 
       if (this.preampNode) {
@@ -140,3 +163,4 @@ export class WebAudioEqualizer {
     }
   }
 }
+

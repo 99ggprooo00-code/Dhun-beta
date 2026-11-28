@@ -11,6 +11,7 @@ import {
   resolveArtistCredits,
 } from "./parsers.ts";
 import { isAllowedStreamUrl } from "./streamResolver.ts";
+import { isAllowedFallbackAudioUrl } from "./fallbackAudio.ts";
 
 describe("ArtworkUrls port", () => {
   it("rewrites googleusercontent size and crop params safely", () => {
@@ -298,5 +299,26 @@ describe("parseStreamInfo & SSRF host check", () => {
     assert.equal(isAllowedStreamUrl(info.audioUrl), true);
     assert.equal(isAllowedStreamUrl("http://127.0.0.1:8080/secret"), false);
     assert.equal(isAllowedStreamUrl("https://evil.example.com/audio.mp3"), false);
+  });
+
+  it("enforces HTTPS and allowlist for fallback audio hosts", () => {
+    assert.equal(
+      isAllowedFallbackAudioUrl("https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/12/34/56/track.m4a"),
+      true,
+    );
+    assert.equal(
+      isAllowedFallbackAudioUrl("https://cdnt-preview.dzcdn.net/api/1/1/a/b/c/track.mp3"),
+      true,
+    );
+    assert.equal(
+      isAllowedFallbackAudioUrl("https://discoveryprovider.audius.co/v1/tracks/abc/stream?app_name=DHUN"),
+      true,
+    );
+    assert.equal(isAllowedFallbackAudioUrl("http://audio-ssl.itunes.apple.com/track.m4a"), false);
+    assert.equal(isAllowedFallbackAudioUrl("https://user:pass@audio-ssl.itunes.apple.com/track.m4a"), false);
+    assert.equal(isAllowedFallbackAudioUrl("https://localhost/audio.mp3"), false);
+    assert.equal(isAllowedFallbackAudioUrl("https://127.0.0.1/audio.mp3"), false);
+    assert.equal(isAllowedFallbackAudioUrl("https://169.254.169.254/latest/meta-data/"), false);
+    assert.equal(isAllowedFallbackAudioUrl("https://evil.example.com/audio.mp3"), false);
   });
 });

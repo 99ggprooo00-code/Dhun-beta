@@ -12,6 +12,7 @@ import {
   type AltInnertubeClient,
 } from "./innertube.ts";
 import { parseStreamInfo, type ParsedStreamInfo } from "./parsers.ts";
+import { resolveWithBotGuardPoToken } from "./poToken.ts";
 
 interface CachedStream {
   info: ParsedStreamInfo & { userAgent: string };
@@ -85,7 +86,7 @@ export class OwnClientStreamResolver {
     }
 
     const pending = this.inflight.get(cacheKey);
-    if (pending) return pending;
+    if (!forceRefresh && pending) return pending;
 
     const promise = (async () => {
       const [visitorData, sts] = await Promise.all([
@@ -121,6 +122,14 @@ export class OwnClientStreamResolver {
           }
         }
       }
+
+      // Wave 4: BotGuard WebPO PoToken-assisted extraction via youtubei.js
+      const poWinner = await resolveWithBotGuardPoToken(videoId, quality, forceRefresh).catch(() => null);
+      if (poWinner && isAllowedStreamUrl(poWinner.audioUrl)) {
+        this.cache.set(cacheKey, { info: poWinner, expiresAt: Date.now() + STREAM_CACHE_TTL_MS });
+        return poWinner;
+      }
+
       if (reasons.some((r) => /LOGIN_REQUIRED|not a bot/i.test(r))) {
         throw new Error(
           "YouTube Music blocked stream extraction on this server IP (bot verification). Lyrics, queue, and radio remain active.",
@@ -152,7 +161,8 @@ export async function proxyStreamRequest(
   quality: "low" | "medium" | "high",
   country: string,
 ): Promise<void> {
-  let info = await resolver.resolve(videoId, quality, country, false);
+  const forceRetry = req.query.retry === "1" || req.headers["x-dhun-retry"] === "1";
+  let info = await resolver.resolve(videoId, quality, country, forceRetry);
 
   const rangeHeader = typeof req.headers.range === "string" && /^bytes=\d*-\d*$/i.test(req.headers.range.trim())
     ? req.headers.range.trim()
@@ -174,7 +184,7 @@ export async function proxyStreamRequest(
   };
 
   let upstream = await fetchUpstream(info);
-  if ((upstream.status === 403 || upstream.status === 410) && !req.headers["x-dhun-retry"]) {
+  if ((upstream.status === 403 || upstream.status === 410) && !forceRetry) {
     resolver.invalidate(videoId);
     info = await resolver.resolve(videoId, quality, country, true);
     upstream = await fetchUpstream(info);
@@ -195,6 +205,7 @@ export async function proxyStreamRequest(
   if (contentLength) res.setHeader("Content-Length", contentLength);
   const contentRange = upstream.headers.get("content-range");
   if (contentRange) res.setHeader("Content-Range", contentRange);
+  res.setHeader("X-Dhun-Stream-Source", "ytm");
   res.setHeader("Cache-Control", "no-store");
 
   if (!upstream.body) {

@@ -11,6 +11,7 @@ import {
   Play,
   Repeat,
   Repeat1,
+  RotateCw,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -23,6 +24,7 @@ import { useApp } from "../context/AppContext";
 import { artworkUrlList, artworkUrlNowPlaying } from "../utils/artworkUrls";
 import { formatDuration } from "../utils/format";
 import { Artwork } from "./Artwork";
+import { AudioVisualizerCanvas } from "./AudioVisualizerCanvas";
 import { LyricsControlsDialog, LyricsMatchPicker } from "./Modals";
 import { SyncedLyricsPanel } from "./SyncedLyricsPanel";
 
@@ -35,6 +37,10 @@ export const FullPlayer: React.FC = () => {
     setPlayerExpanded,
     playbackStatus,
     playbackError,
+    streamNotice,
+    retryPlayback,
+    analyserNode,
+    resolvedTheme,
     currentTime,
     duration,
     seekTo,
@@ -96,7 +102,7 @@ export const FullPlayer: React.FC = () => {
   const renderMetadataRow = () => (
     <div className="w-full flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1 text-left">
-        <h2 className="text-[21px] sm:text-2xl leading-tight font-semibold text-[var(--dhun-text)] truncate">
+        <h2 className="text-[20px] sm:text-[22px] leading-tight font-semibold text-[var(--dhun-text)] truncate">
           {currentTrack.title}
         </h2>
         <div className="mt-1 text-sm text-[var(--dhun-text-secondary)] truncate">
@@ -142,7 +148,7 @@ export const FullPlayer: React.FC = () => {
             }
           }}
           aria-label={lyricsDominant ? "Lyrics controls" : "Track options"}
-          className="dhun-frosted-chip w-10 h-10 grid place-items-center rounded-full text-[var(--dhun-text)]"
+          className="w-10 h-10 grid place-items-center rounded-full border border-[var(--dhun-glass-edge)] bg-[var(--dhun-chip-bg)] hover:bg-[var(--dhun-chip-bg-hover)] text-[var(--dhun-text)] backdrop-blur-[var(--dhun-blur-sheet)] transition-colors"
         >
           <MoreVertical className="w-5 h-5" />
         </button>
@@ -151,7 +157,7 @@ export const FullPlayer: React.FC = () => {
           type="button"
           onClick={() => toggleLike(currentTrack)}
           aria-label={liked ? "Unlike song" : "Like song"}
-          className={`dhun-frosted-chip w-10 h-10 grid place-items-center rounded-full ${
+          className={`w-10 h-10 grid place-items-center rounded-full border border-[var(--dhun-glass-edge)] bg-[var(--dhun-chip-bg)] hover:bg-[var(--dhun-chip-bg-hover)] backdrop-blur-[var(--dhun-blur-sheet)] transition-colors ${
             liked ? "text-[var(--dhun-accent)]" : "text-[var(--dhun-text)]"
           }`}
         >
@@ -162,10 +168,40 @@ export const FullPlayer: React.FC = () => {
   );
 
   const renderSeekAndTransport = (compact = false) => (
-    <div className={`w-full flex flex-col ${compact ? "gap-2.5" : "gap-3.5"}`}>
+    <div className={`w-full flex flex-col ${compact ? "gap-2" : "gap-3"}`}>
       {playbackError && (
-        <div className="w-full px-3 py-2 rounded-[var(--dhun-shape-medium)] border border-[var(--dhun-error)] bg-[var(--dhun-error-container)] text-xs text-[var(--dhun-error)] text-center">
-          {playbackError}
+        <div
+          className="w-full px-3 py-2 rounded-[var(--dhun-shape-medium)] border border-[var(--dhun-glass-edge)] text-xs text-[var(--dhun-error)] flex items-center justify-between gap-2"
+          style={{
+            background: "color-mix(in srgb, var(--dhun-error-container) 78%, var(--dhun-glass-dialog))",
+            backdropFilter: "blur(var(--dhun-blur-sheet))",
+            WebkitBackdropFilter: "blur(var(--dhun-blur-sheet))",
+          }}
+        >
+          <span className="truncate text-left flex-1">{playbackError}</span>
+          <button
+            type="button"
+            onClick={retryPlayback}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--dhun-glass-edge)] bg-[var(--dhun-chip-bg)] text-[var(--dhun-text)] font-medium shrink-0 hover:bg-[var(--dhun-chip-bg-hover)]"
+          >
+            <RotateCw className="w-3 h-3" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
+      {!playbackError && streamNotice && (
+        <div className="w-full px-2.5 py-1.5 rounded-[var(--dhun-shape-medium)] border border-[var(--dhun-glass-edge)] bg-[var(--dhun-chip-bg)] text-[11px] text-[var(--dhun-text-secondary)] flex items-center justify-between gap-2">
+          <span className="truncate text-left flex-1">{streamNotice}</span>
+          <button
+            type="button"
+            onClick={retryPlayback}
+            aria-label="Retry primary YouTube Music stream"
+            className="inline-flex items-center gap-1 text-[var(--dhun-accent)] hover:underline shrink-0 font-medium"
+          >
+            <RotateCw className="w-3 h-3" />
+            <span>Retry</span>
+          </button>
         </div>
       )}
 
@@ -202,14 +238,14 @@ export const FullPlayer: React.FC = () => {
           type="button"
           onClick={togglePlayPause}
           aria-label={isPlaying ? "Pause" : "Play"}
-          className="grid place-items-center w-16 h-16 rounded-full text-[var(--dhun-text)] hover:bg-[var(--dhun-overlay-hover)] active:scale-95 transition"
+          className="grid place-items-center w-15 h-15 rounded-full text-[var(--dhun-text)] hover:bg-[var(--dhun-overlay-hover)] active:scale-95 transition"
         >
           {isLoading ? (
             <span className="w-8 h-8 rounded-full border-[3px] border-[var(--dhun-border-strong)] border-t-[var(--dhun-text)] animate-spin" />
           ) : isPlaying ? (
-            <Pause className="w-11 h-11 fill-current" />
+            <Pause className="w-10 h-10 fill-current" />
           ) : (
-            <Play className="w-11 h-11 fill-current ml-1" />
+            <Play className="w-10 h-10 fill-current ml-1" />
           )}
         </button>
 
@@ -223,7 +259,7 @@ export const FullPlayer: React.FC = () => {
         </button>
       </div>
 
-      {/* Slim volume slider (hidden when slide-up sheet is open to keep portrait balanced) */}
+      {/* Slim volume slider */}
       {!compact && (
         <div className="w-full max-w-xs mx-auto flex items-center gap-2.5 pt-0.5">
           <button
@@ -256,7 +292,7 @@ export const FullPlayer: React.FC = () => {
   const renderBottomActionStrip = () => {
     if (queueSheetOpen && !isWideLandscape) return null;
     return (
-      <div className="w-full flex items-center justify-around pt-1">
+      <div className="w-full flex items-center justify-around pt-1 border-t border-[var(--dhun-glass-edge)]/60">
         <button
           type="button"
           onClick={() => {
@@ -329,9 +365,26 @@ export const FullPlayer: React.FC = () => {
     );
   };
 
+  const renderControlGlassSurface = (compact = false) => (
+    <div
+      className={`w-full flex flex-col rounded-[28px] border border-[var(--dhun-glass-edge)] shadow-[0_18px_48px_rgba(0,0,0,0.28)] ${
+        compact ? "gap-2.5 px-4 py-3" : "gap-3 px-4 py-3.5 sm:px-5 sm:py-4"
+      }`}
+      style={{
+        background: "color-mix(in srgb, var(--dhun-glass-dialog) 72%, transparent)",
+        backdropFilter: "blur(var(--dhun-blur-sheet)) saturate(170%)",
+        WebkitBackdropFilter: "blur(var(--dhun-blur-sheet)) saturate(170%)",
+      }}
+    >
+      {renderMetadataRow()}
+      {renderSeekAndTransport(compact)}
+      {renderBottomActionStrip()}
+    </div>
+  );
+
   const renderQueuePanelContent = () => (
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* Header row inside slide-up sheet */}
+      {/* Header row inside glass sheet */}
       <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-2">
         <span className="text-base font-semibold text-[var(--dhun-text)]">
           {queueTab === "queue" ? "Up next" : "Related"}
@@ -341,7 +394,7 @@ export const FullPlayer: React.FC = () => {
           type="button"
           onClick={() => setQueueSheetOpen(false)}
           aria-label="Close queue sheet"
-          className="dhun-frosted-chip w-8 h-8 grid place-items-center rounded-full"
+          className="w-8 h-8 grid place-items-center rounded-full border border-[var(--dhun-glass-edge)] bg-[var(--dhun-chip-bg)] hover:bg-[var(--dhun-chip-bg-hover)] text-[var(--dhun-text)]"
         >
           <X className="w-4 h-4" />
         </button>
@@ -515,7 +568,7 @@ export const FullPlayer: React.FC = () => {
       aria-label="Full audio player"
       className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-[var(--dhun-background)]"
     >
-      {/* Blurred 1024px Artwork Bleed Backdrop */}
+      {/* Blurred 1024px Artwork Bleed Backdrop + Web Audio API Canvas Visualizer */}
       <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
         {heroArtUrl && (
           <div
@@ -533,6 +586,11 @@ export const FullPlayer: React.FC = () => {
               "linear-gradient(180deg, var(--dhun-hero-veil-top), transparent 26%, var(--dhun-hero-veil-bottom) 74%, var(--dhun-glass-strong))",
           }}
         />
+        <AudioVisualizerCanvas
+          analyser={analyserNode}
+          isPlaying={isPlaying}
+          themeKey={`${resolvedTheme}-${library.settings.accent}-${currentTrack.id}`}
+        />
         {lyricsDominant && (
           <div className="absolute inset-0 bg-black/30 transition-opacity duration-300" />
         )}
@@ -544,18 +602,18 @@ export const FullPlayer: React.FC = () => {
           type="button"
           onClick={() => setPlayerExpanded(false)}
           aria-label="Minimise player"
-          className="dhun-frosted-chip w-10 h-10 grid place-items-center rounded-full text-[var(--dhun-text)]"
+          className="w-10 h-10 grid place-items-center rounded-full border border-[var(--dhun-glass-edge)] bg-[var(--dhun-glass-dialog)] text-[var(--dhun-text)] backdrop-blur-[var(--dhun-blur-sheet)] shadow-md hover:bg-[var(--dhun-chip-bg-hover)] transition-colors"
         >
           <ChevronDown className="w-5 h-5" />
         </button>
 
-        <span className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--dhun-text-secondary)]">
+        <span className="px-3.5 py-1.5 rounded-full border border-[var(--dhun-glass-edge)] bg-[var(--dhun-glass-dialog)] backdrop-blur-[var(--dhun-blur-sheet)] shadow-sm text-[11px] font-semibold tracking-[0.22em] uppercase text-[var(--dhun-text)]">
           NOW PLAYING
         </span>
 
         <div className="w-10 flex justify-end">
           {sleepTimerRemainingSec !== null && (
-            <span className="dhun-frosted-chip px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums text-[var(--dhun-accent)]">
+            <span className="px-2.5 py-1 rounded-full border border-[var(--dhun-glass-edge)] bg-[var(--dhun-glass-dialog)] backdrop-blur-[var(--dhun-blur-sheet)] text-[11px] font-semibold tabular-nums text-[var(--dhun-accent)]">
               {formatDuration(sleepTimerRemainingSec)}
             </span>
           )}
@@ -565,9 +623,9 @@ export const FullPlayer: React.FC = () => {
       {/* Main Content */}
       {isWideLandscape ? (
         /* Landscape 2-Column Layout */
-        <div className="relative z-10 flex-1 min-h-0 w-full max-w-6xl mx-auto px-8 pb-6 pt-2 grid grid-cols-[minmax(320px,430px)_1fr] gap-10 items-center">
+        <div className="relative z-10 flex-1 min-h-0 w-full max-w-6xl mx-auto px-8 pb-6 pt-2 grid grid-cols-[minmax(340px,440px)_1fr] gap-8 items-center">
           <div className="flex flex-col items-center gap-4 min-h-0">
-            <div className="dhun-feather-edges w-[min(34vw,340px)] max-h-[340px] aspect-square overflow-hidden shrink-0">
+            <div className="dhun-feather-edges w-[min(32vw,310px)] max-h-[310px] aspect-square overflow-hidden shrink-0">
               <Artwork
                 src={heroArtUrl}
                 alt={currentTrack.title}
@@ -576,16 +634,21 @@ export const FullPlayer: React.FC = () => {
               />
             </div>
 
-            {renderMetadataRow()}
-            {renderSeekAndTransport(false)}
-            {renderBottomActionStrip()}
+            {renderControlGlassSurface(false)}
           </div>
 
           <div className="h-full max-h-[620px] min-h-[360px] flex flex-col min-w-0">
             {lyricsDominant ? (
               <SyncedLyricsPanel onOpenMatchPicker={openMatchPicker} />
             ) : (
-              <div className="dhun-glass-surface relative overflow-hidden flex-1 min-h-0 rounded-[28px] border border-[var(--dhun-glass-edge)] bg-[var(--dhun-glass)] flex flex-col">
+              <div
+                className="dhun-glass-dialog relative overflow-hidden flex-1 min-h-0 rounded-[28px] border border-[var(--dhun-glass-edge)] shadow-2xl flex flex-col"
+                style={{
+                  background: "var(--dhun-glass-dialog)",
+                  backdropFilter: "blur(var(--dhun-blur-sheet)) saturate(165%)",
+                  WebkitBackdropFilter: "blur(var(--dhun-blur-sheet)) saturate(165%)",
+                }}
+              >
                 {sheetBackdropUrl && (
                   <div
                     aria-hidden="true"
@@ -604,21 +667,21 @@ export const FullPlayer: React.FC = () => {
           <div
             className={`w-full max-w-md mx-auto px-5 flex flex-col items-center transition-all duration-300 ${
               queueSheetOpen
-                ? "shrink-0 gap-2.5 pt-1 pb-3"
-                : "flex-1 min-h-0 justify-between gap-3 pt-2 pb-[calc(20px+env(safe-area-inset-bottom,0px))]"
+                ? "shrink-0 gap-2.5 pt-1 pb-2.5"
+                : "flex-1 min-h-0 justify-between gap-3 pt-1 pb-[calc(18px+env(safe-area-inset-bottom,0px))]"
             }`}
           >
             {/* Hero Stage: Feathered Sharp Square Artwork OR Card-less Centered Lyrics */}
             {lyricsDominant && !queueSheetOpen ? (
-              <div className="flex-1 min-h-[240px] w-full flex flex-col min-w-0">
+              <div className="flex-1 min-h-[220px] w-full flex flex-col min-w-0">
                 <SyncedLyricsPanel onOpenMatchPicker={openMatchPicker} />
               </div>
             ) : (
               <div
                 className={`dhun-feather-edges aspect-square overflow-hidden shrink-0 transition-all duration-300 ${
                   queueSheetOpen
-                    ? "w-28 h-28 sm:w-32 sm:h-32"
-                    : "w-[min(74vw,320px)] sm:w-[min(40vh,360px)]"
+                    ? "w-24 h-24 sm:w-28 sm:h-28"
+                    : "w-[min(68vw,290px)] sm:w-[min(36vh,320px)]"
                 }`}
               >
                 <Artwork
@@ -630,16 +693,19 @@ export const FullPlayer: React.FC = () => {
               </div>
             )}
 
-            <div className="w-full flex flex-col gap-3 shrink-0">
-              {renderMetadataRow()}
-              {renderSeekAndTransport(queueSheetOpen)}
-              {renderBottomActionStrip()}
-            </div>
+            {renderControlGlassSurface(queueSheetOpen)}
           </div>
 
           {/* Slide-up Frosted Queue / Related Sheet */}
           {queueSheetOpen && (
-            <div className="dhun-glass-surface relative overflow-hidden flex-1 min-h-[220px] w-full max-w-lg mx-auto rounded-t-[28px] border-t border-x border-[var(--dhun-glass-edge)] bg-[var(--dhun-glass-strong)] shadow-2xl flex flex-col">
+            <div
+              className="dhun-glass-dialog relative overflow-hidden flex-1 min-h-[210px] w-full max-w-lg mx-auto rounded-t-[28px] border-t border-x border-[var(--dhun-glass-edge)] shadow-2xl flex flex-col"
+              style={{
+                background: "var(--dhun-glass-dialog)",
+                backdropFilter: "blur(var(--dhun-blur-sheet)) saturate(165%)",
+                WebkitBackdropFilter: "blur(var(--dhun-blur-sheet)) saturate(165%)",
+              }}
+            >
               {sheetBackdropUrl && (
                 <div
                   aria-hidden="true"
