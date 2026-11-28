@@ -1,0 +1,5 @@
+{
+  "name": "DHUN",
+  "description": "DHUN (धुन) — A refined dark-first music client with live catalogue discovery, synced lyrics, 10-band equalizer, queue radio, and local library management.",
+  "requestFramePermissions": []
+}
