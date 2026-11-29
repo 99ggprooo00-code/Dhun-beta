@@ -1,0 +1,570 @@
+name: website
+
+# The marketing site's own workflow. It is deliberately separate from the four
+# app workflows: a site failure here can never redden app CI, and app CI stays
+# Python-only (its step 1 runs scripts/test_website_*.py against the committed
+# built HTML with no Node and no network).
+#
+# Triggers are site-scoped: a change outside website/**, the site's checks, or
+# this file does not start this workflow at all.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      # The mirror deploys at /app/ through this workflow (ADR-008 amendment
+      # 2026-10-09 (2)); an edit to it must start it.
+      - "app-web/**"
+      - "scripts/website_claims.py"
+      - "scripts/website_quality.py"
+      - "scripts/website_smoke.py"
+      - "scripts/test_website_claims.py"
+      - "scripts/test_website_quality.py"
+      - "scripts/test_website_smoke.py"
+      - "scripts/report_lighthouse.py"
+      - "scripts/test_report_lighthouse.py"
+      - "scripts/test_website_workflow.py"
+      - ".github/workflows/website.yml"
+  pull_request:
+    paths:
+      - "website/**"
+      # The mirror deploys at /app/ through this workflow (ADR-008 amendment
+      # 2026-10-09 (2)); an edit to it must start it.
+      - "app-web/**"
+      - "scripts/website_claims.py"
+      - "scripts/website_quality.py"
+      - "scripts/website_smoke.py"
+      - "scripts/test_website_claims.py"
+      - "scripts/test_website_quality.py"
+      - "scripts/test_website_smoke.py"
+      - "scripts/report_lighthouse.py"
+      - "scripts/test_report_lighthouse.py"
+      - "scripts/test_website_workflow.py"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and check the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # Where the canonical URL actually points is read on *every* run, and it is
+      # the first thing this job does, so the answer survives a later failure.
+      # The deploy job below discovers the Pages source too and skips its publish
+      # steps with a warning — correct behaviour, but it only ever runs on a push
+      # to main, and the reader who needs this fact first is the one looking at a
+      # pull request or at the URL itself.
+      #
+      # While `build_type` is `legacy`, the branch source publishes Jekyll's
+      # rendering of the root README.md at the canonical URL, not this site. The
+      # one fix needs a token with Pages write access, which this automation does
+      # not have (PUT /repos/{owner}/{repo}/pages -> HTTP 403 "Resource not
+      # accessible by integration"), so it is reported, never faked as a site
+      # failure: a build that is green here must stay green.
+      - name: Report where the canonical URL actually points
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          html_url="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null || true)"
+          build_type="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || true)"
+          if [ -z "$build_type" ]; then
+            build_type="unreadable"
+          fi
+          if [ -z "$html_url" ]; then
+            html_url="(Pages not readable from this token)"
+          fi
+          case "$build_type" in
+            workflow) points="this workflow publishes the site there on a push to main" ;;
+            legacy) points="the **branch** source publishes it: Jekyll renders the repository README.md at that URL, not this site" ;;
+            *) points="the Pages source could not be read here (\`$build_type\`)" ;;
+          esac
+          {
+            echo "### Where the canonical URL points"
+            echo ""
+            echo "- $html_url — Pages \`build_type: $build_type\`: $points."
+            echo "- This run builds and checks \`website/dist\`. It publishes only on a push to \`main\` *and* when the Pages source is \`workflow\`."
+            echo "- If it still says \`legacy\`: **Settings → Pages → Build and deployment → Source → GitHub Actions**. A token without Pages write access cannot do it. See \`docs/runbooks/publishing-the-site.md\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$build_type" = "workflow" ]; then
+            echo "::notice title=Pages source::build_type=workflow — the site publishes from this workflow on a push to main."
+          else
+            echo "::warning title=The canonical URL is not this site yet::Pages build_type is '$build_type', so $html_url serves the branch source (Jekyll rendering the root README.md), not the site this run builds and checks. The fix needs Pages write access: Settings -> Pages -> Build and deployment -> Source -> GitHub Actions. See docs/runbooks/publishing-the-site.md."
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install site dependencies (pinned lockfile)
+        working-directory: website
+        env:
+          # The dev dependency tree includes Playwright; its browser binaries are
+          # ~150 MB and only the browser job below needs them.
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the site
+        working-directory: website
+        run: npm run build
+
+      # Minification is how the page-weight budget is met; this proves it only
+      # removed whitespace, by rebuilding unminified and comparing.
+      - name: Prove minification is lossless
+        working-directory: website
+        run: node tools/verify-minify.mjs
+
+      # Both halves of the build's own decision logic, mutation-proven (a
+      # must-pass and a must-fail case per rule): the predicates behind the
+      # browser job's checks (tests/rules.mjs) and the per-route CSS pruner
+      # (tools/prune-css.mjs, tests/prune.test.mjs). It needs Node and nothing
+      # else — no browser, no server, no network — so it runs here, in the job
+      # that already has Node, and a broken rule fails on the cheap runner
+      # instead of waiting for a browser to be installed.
+      - name: Rule logic for the browser checks and the CSS pruner (node --test, no browser)
+        working-directory: website
+        run: npm run test:rules
+
+      # The committed mirror in website/dist/ is what app CI's step 1 checks.
+      # If a rebuild changes it, one of the two is stale and the PR must fix it.
+      - name: Committed build must match a fresh build (drift check)
+        run: |
+          if ! git diff --exit-code --stat -- website/dist; then
+            echo "::error title=Site drift::website/dist does not match a fresh build of website/src. Run 'npm run build' in website/ and commit the result."
+            exit 1
+          fi
+          echo "::notice title=Drift check::website/dist matches a fresh build of website/src."
+
+      - name: Honesty contract on the fresh build
+        run: python3 scripts/website_claims.py website/dist
+
+      - name: Quality gates on the fresh build
+        run: python3 scripts/website_quality.py website/dist
+
+      - name: HTML validation (html-validate, pinned)
+        working-directory: website
+        run: npx html-validate "dist/**/*.html"
+
+      # The Pages deploy also carries the web mirror (ADR-008 amendment,
+      # 2026-10-09 (2)): /app/ is a byte-for-byte copy of app-web/src, and this
+      # workflow stays the single owner of the Pages artifact — a second
+      # workflow publishing to the same environment would race it. Its build
+      # needs no install (the module is dependency-free) and its node tests are
+      # the wiring gate; the Python contract for the mirror runs in app CI.
+      - name: Build the web app (deploys at /app/)
+        working-directory: app-web
+        run: |
+          node tools/build.mjs
+          npm test
+
+      - name: Assemble the local test artifact (site at the root, the mirror at /app/)
+        run: |
+          rm -rf deploy
+          mkdir -p deploy/app
+          cp -r website/dist/. deploy/
+          cp -r app-web/dist/. deploy/app/
+
+      - name: Upload the local test artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: dhun-site
+          path: deploy
+          retention-days: 7
+          if-no-files-found: error
+
+      # The root-built artifact above is the one tested in the local browser.
+      # GitHub Pages hosts this repository at /DHUN/, so build a second artifact
+      # with project-base-aware internal links only after those root tests pass.
+      - name: Build the GitHub Pages project-path artifact
+        working-directory: website
+        env:
+          DHUN_SITE_PATH_PREFIX: /DHUN
+        run: npm run build
+
+      # The deploy carries the mirror at /app/ too (ADR-008 amendment,
+      # 2026-10-09 (2)): the CTA's /app/ link must resolve for a visitor, so
+      # the verification below sees the assembled tree, not the site alone.
+      - name: Assemble the Pages deploy (prefixed site at the root, the mirror at /app/)
+        run: |
+          rm -rf pages-deploy
+          mkdir -p pages-deploy/app
+          cp -r website/dist/. pages-deploy/
+          cp -r app-web/dist/. pages-deploy/app/
+
+      - name: Verify GitHub Pages internal links
+        run: |
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+          import { join } from 'node:path';
+          const root = 'pages-deploy';
+          const files = [];
+          function walk(dir) {
+            for (const name of readdirSync(dir)) {
+              const path = join(dir, name);
+              // The mirror is not the site: its files reference each other
+              // relatively (./css/app.css, ./js/main.js) by design and work
+              // under any mount path — checking them here would fail on
+              // relative refs the site never uses.
+              if (name === 'app' && dir === root) continue;
+              if (statSync(path).isDirectory()) walk(path);
+              else if (path.endsWith('.html')) files.push(path);
+            }
+          }
+          walk(root);
+          const failures = [];
+          for (const file of files) {
+            const html = readFileSync(file, 'utf8');
+            for (const match of html.matchAll(/<(?:(?:a|link)[^>]*?href|img[^>]*?src)="([^"]+)"/gi)) {
+              const href = match[1];
+              if (href.startsWith('http:') || href.startsWith('https:') ||
+                  href.startsWith('mailto:') || href.startsWith('tel:') ||
+                  href.startsWith('data:') || href.startsWith('#') || href.startsWith('//')) continue;
+              if (!href.startsWith('/DHUN/')) {
+                failures.push(file + ': internal URL does not use /DHUN/: ' + href);
+                continue;
+              }
+              const localPath = href.split(/[?#]/, 1)[0].slice('/DHUN/'.length);
+              let target = join(root, localPath || 'index.html');
+              if (existsSync(target) && statSync(target).isDirectory()) target = join(target, 'index.html');
+              if (!existsSync(target)) failures.push(file + ': prefixed internal URL has no target: ' + href);
+            }
+            if (!html.includes('href="/DHUN/"') || !html.includes('href="/DHUN/features/"') || !html.includes('href="/DHUN/ui/"')) {
+              failures.push(file + ': missing project-prefixed home/features/interface navigation');
+            }
+          }
+          if (failures.length) {
+            console.error(failures.join('\n'));
+            process.exit(1);
+          }
+          console.log('Verified project-prefixed internal navigation in ' + files.length + ' HTML files.');
+          NODE
+
+      - name: Upload the GitHub Pages artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: dhun-pages-site
+          path: pages-deploy
+          retention-days: 7
+          if-no-files-found: error
+
+  browser:
+    name: "Browser measurements (Playwright: viewports, keyboard, contrast, motion, axe)"
+    needs: build
+    runs-on: ubuntu-latest
+    # issues: write is the one extra the job needs, and only for the final
+    # step: the readable record (full step log) is posted as a comment on
+    # issue #150, because the job log archive and the artifacts of this run
+    # are not retrievable from the sandbox that maintains this repository.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: dhun-site
+          path: dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install site dependencies (pinned lockfile)
+        working-directory: website
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm ci --no-audit --no-fund
+
+      # Chromium, exactly the version @playwright/test 1.64.0 pins, with its
+      # system dependencies. This is the only browser any number here comes
+      # from; no other engine is claimed anywhere in the repository.
+      - name: Install the pinned Chromium
+        working-directory: website
+        run: npx playwright install --with-deps chromium
+
+      # The local test artifact is the rooted build (the /DHUN/ prefix exists
+      # only in the Pages artifact, verified by the prefixed-link step), so the
+      # local server publishes it at a root — where the browser measures layout
+      # and behaviour, and where the /app/ mirror sits beside the site.
+      # (The link-structure bug of 2026-10-09 was a *resolution* bug; resolution
+      # on the host is the prefixed artifact's check's job, not this one's.)
+      - name: Serve the built site
+        run: |
+          nohup python3 -m http.server 8080 --directory dist --bind 127.0.0.1 >/tmp/site-server.log 2>&1 &
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/; then
+              echo "server up after ${attempt}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error title=Local server::the built site did not come up on 127.0.0.1:8080"; cat /tmp/site-server.log; exit 1
+
+      # Every number is printed as a check-run annotation: Actions log archives
+      # are not retrievable from the environment this repository is maintained
+      # in, so the annotations are the readable channel. A failure here fails
+      # this job, and only this job — Lighthouse lives next door so that one
+      # noisy score can never hide the browser evidence.
+      #
+      # axe used to run through `@axe-core/cli`, which exited 1 without writing
+      # a report on every route (a driver/browser handshake failure, not a
+      # finding). axe-core now runs inside `website/tests/browser.mjs` via
+      # `@axe-core/playwright`, against the same pages as every other check
+      # here; serious or critical violations fail the job.
+      - name: Browser measurements (viewports, keyboard, contrast, motion, axe, icons)
+        working-directory: website
+        env:
+          SITE_BASE: http://127.0.0.1:8080
+        # The step log is tee'd to a file so the next step can post it where
+        # it is readable: the job log archive and the artifacts of this run
+        # are not retrievable from the sandbox that maintains this repository
+        # (results-receiver and the artifact blob host are outside its egress
+        # allowlist). On 2026-10-09 three consecutive runs died before the
+        # tail emission with zero annotations, and there was no channel left
+        # to say what the run had recorded. pipefail keeps the node exit
+        # code authoritative through the pipe.
+        run: |
+          set -o pipefail
+          node tests/browser.mjs 2>&1 | tee /tmp/browser-step.log
+
+      # Full-page captures for a human to eyeball later. CI artifacts, never
+      # committed: the repository contains no image files on purpose, because
+      # there are no real screenshots and nothing is fabricated.
+      - name: Upload browser evidence (screenshots)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: browser-evidence
+          path: website/tests/screenshots
+          retention-days: 7
+          if-no-files-found: warn
+
+      # The readable record for this run: the full step log, posted as a
+      # comment on the dedicated issue #150 (do not close it — it is
+      # load-bearing for the CI evidence chain). `if: always()` so the
+      # record lands whether the measurements passed, failed, or the
+      # process died before speaking.
+      - name: Post the readable record (step log)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Build the comment body in Python: decode the log lossily (a log
+          # that was cut mid-write may carry invalid UTF-8), keep the *tail*
+          # (the packed report is emitted last), and stay under the 65536
+          # issue-comment character limit by counting characters, not bytes.
+          python3 - <<'PY'
+          import os, pathlib
+          limit = 65000
+          header = ("### Browser job record — run "
+                    f"{os.environ.get('GITHUB_RUN_ID','?')} @ "
+                    f"`{os.environ.get('GITHUB_SHA','?')}`\n\n"
+                    "## Step log (full output of `node tests/browser.mjs`, "
+                    "including `[summary]` progress lines)\n\n```\n")
+          footer = "\n```"
+          try:
+              raw = pathlib.Path("/tmp/browser-step.log").read_bytes()
+              log = raw.decode("utf-8", "replace")
+          except Exception as e:  # the file being absent is itself a finding
+              log = f"(step log not captured: {e!r} — the step died before tee wrote anything)"
+          budget = max(0, limit - len(header) - len(footer))
+          log = log[-budget:]
+          pathlib.Path("/tmp/browser-record.md").write_text(header + log + footer, encoding="utf-8")
+          print(f"record body ready: {len(header + log + footer)} chars, log was {len(log)} chars")
+          PY
+          gh issue comment 150 --repo "$GITHUB_REPOSITORY" --body-file /tmp/browser-record.md \
+            || echo "::warning title=Readable record::posting the step log to issue #150 failed; the annotations are the fallback"
+
+  lighthouse:
+    name: Lighthouse (three samples per route, gate on the median)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: dhun-site
+          path: dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      # GitHub's ubuntu images ship Google Chrome, which Lighthouse drives. If
+      # that is ever untrue the step says so explicitly instead of reporting a
+      # score it never measured.
+      - name: Is Google Chrome available?
+        id: browser
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            google-chrome --version
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Lighthouse::no Chrome on this runner — Lighthouse did not run; no score is claimed."
+          fi
+
+      # Rooted staging, same reasoning as the browser job: the numbers describe
+      # the pages themselves; the /DHUN/ prefix is a byte-level href
+      # transformation applied to the Pages artifact only.
+      - name: Serve the built site
+        if: steps.browser.outputs.available == 'true'
+        run: |
+          nohup python3 -m http.server 8080 --directory dist --bind 127.0.0.1 >/tmp/site-server.log 2>&1 &
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -sf -o /dev/null http://127.0.0.1:8080/; then
+              echo "server up after ${attempt}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error title=Local server::the built site did not come up on 127.0.0.1:8080"; cat /tmp/site-server.log; exit 1
+
+      # Three samples, gate on the median. One Lighthouse run on a shared runner
+      # swings by double digits for a page that did not change; the median is
+      # what makes the gate about the site rather than about the runner.
+      # Three samples, gate on the median. One Lighthouse run on a shared runner
+      # swings by double digits for a page that did not change; the median is
+      # what makes the gate about the site rather than about the runner.
+      #
+      # A sample that fails is retried once and then *reported as an annotation*
+      # with the tail of its own log: the first version of this step exited 1 on
+      # an unreproducible second-route failure and said nothing, and Actions log
+      # archives are not retrievable from the environment this repository is
+      # maintained in. Silence is not evidence.
+      - name: Lighthouse (three samples per route)
+        if: steps.browser.outputs.available == 'true'
+        run: |
+          mkdir -p reports
+          failed=0
+          for route in "/" "/features/" "/ui/"; do
+            name=$(echo "$route" | tr -c 'a-zA-Z0-9' '_')
+            reports=""
+            for sample in 1 2 3; do
+              log="reports/${name}-${sample}.log"
+              ok=0
+              for attempt in 1 2; do
+                if npx --yes lighthouse@13.5.0 "http://127.0.0.1:8080$route" \
+                    --quiet --output=json --output=html \
+                    --output-path="reports/${name}-${sample}" \
+                    --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage" >"$log" 2>&1; then
+                  ok=1
+                  break
+                fi
+                if [ "$attempt" = 1 ]; then
+                  echo "::warning title=Lighthouse ${route} sample ${sample}::first attempt failed, retrying once (runner noise is common; a silent retry is not)."
+                fi
+              done
+              if [ "$ok" = 1 ]; then
+                reports="$reports reports/${name}-${sample}.report.json"
+              else
+                failed=1
+                echo "::error title=Lighthouse ${route} sample ${sample}::lighthouse failed twice. Last output: $(tail -c 700 "$log" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | tr '\n' ' ')"
+              fi
+            done
+            if [ -n "$reports" ]; then
+              python3 scripts/report_lighthouse.py "$route" $reports || failed=1
+            else
+              echo "::error title=Lighthouse ${route}::no sample produced a report for this route, so no score is claimed for it."
+            fi
+          done
+          exit $failed
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: lighthouse-reports
+          path: reports
+          retention-days: 7
+          if-no-files-found: ignore
+
+  deploy:
+    name: Deploy to GitHub Pages
+    # Gated by `build` — the job that runs the honesty contract, the quality
+    # gates, HTML validation and the drift check. The `browser` and `lighthouse`
+    # jobs are evidence, reported as annotations, and do not gate a publish:
+    # a failing audit cannot be fixed by withholding the site.
+    needs: [build]
+    # Only main publishes. A branch push (including a session branch) builds and
+    # checks, and cannot overwrite the public site.  workflow_dispatch is also
+    # allowed so an operator can trigger a deploy without touching main directly
+    # (e.g. after switching Pages build_type from legacy to workflow).
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # `published` is the only honest signal that this job actually put bytes on
+    # the web: the job *succeeds* while its publish steps skip under
+    # `build_type: legacy`, so "deploy finished" is not the same as "the site
+    # changed". The `served` job gates on this output rather than on the job.
+    outputs:
+      published: ${{ steps.pages_source.outputs.build_type == 'workflow' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dhun-pages-site
+          path: dist
+
+      # Pages has to be set to the Actions build type for a workflow to be able
+      # to publish (`build_type: workflow`). The agent token cannot change that
+      # setting (`PUT /repos/{owner}/{repo}/pages` -> HTTP 403 "Resource not
+      # accessible by integration"), so instead of failing red on every push to
+      # main, this step reports the exact one-line fix and the deploy steps below
+      # skip themselves while the setting is still `legacy`.
+      - name: Is the Pages source set to GitHub Actions?
+        id: pages_source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          build_type="$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || echo unknown)"
+          echo "build_type=$build_type" >> "$GITHUB_OUTPUT"
+          if [ "$build_type" != "workflow" ]; then
+            echo "::warning title=Pages source not switched::Pages build_type is '$build_type', not 'workflow', so nothing was published. Fix with a token that has Pages write access: gh api -X PUT repos/${{ github.repository }}/pages -f build_type=workflow — or Settings -> Pages -> Build and deployment -> Source -> GitHub Actions. The site is already built and checked by the build job in this run."
+          else
+            echo "::notice title=Pages source::build_type=workflow; deploying."
+          fi
+
+      - if: steps.pages_source.outputs.build_type == 'workflow'
+        uses: actions/configure-pages@v6
+      - if: steps.pages_source.outputs.build_type == 'workflow'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        if: steps.pages_source.outputs.build_type == 'workflow'
+        uses: actions/deploy-pages@v5
+
+  served:
+    name: Served-site smoke check (the bytes a visitor actually gets)
+    # Runs only when `deploy` actually published. `needs: [deploy]` alone would
+    # not do it: while Pages stays `build_type: legacy` the deploy job still
+    # *succeeds* — it just skips every publish step — so this job would fetch
+    # the legacy Jekyll README, which lacks all three required caveats, and go
+    # red on main for a reason that is not about the site. Gating on the real
+    # publish output keeps a skip a skip.
+    needs: [deploy]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.deploy.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch the served site and re-run the honesty contract on it
+        run: python3 scripts/website_smoke.py https://99ggprooo00-code.github.io/DHUN

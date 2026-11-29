@@ -188,9 +188,9 @@ export async function resolveFallbackAudio(
   }
 
   const match =
+    (await searchAudiusStream(title, artist)) ??
     (await searchItunesPreview(title, artist)) ??
-    (await searchDeezerPreview(title, artist)) ??
-    (await searchAudiusStream(title, artist));
+    (await searchDeezerPreview(title, artist));
 
   if (match) {
     fallbackCache.set(cacheKey, { match, expiresAt: Date.now() + FALLBACK_CACHE_TTL_MS });

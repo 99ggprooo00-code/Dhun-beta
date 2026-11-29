@@ -997,14 +997,16 @@ export const GlobalModals: React.FC = () => {
             </div>
             <dl className="flex flex-col gap-2 text-sm">
               {[
-                ["Space", "Play or pause"],
+                ["Space / K", "Play or pause"],
                 ["← / → or J / L", "Seek back / forward 10s"],
                 ["↑ / ↓", "Volume up / down"],
                 ["N / P", "Next / previous track"],
                 ["S / R", "Toggle shuffle / cycle repeat"],
                 ["M", "Mute or unmute"],
                 ["F", "Expand or collapse player"],
+                ["Q", "Open or close queue sheet"],
                 ["/", "Jump to Search"],
+                ["?", "Show keyboard shortcuts"],
               ].map(([key, desc]) => (
                 <div
                   key={key}

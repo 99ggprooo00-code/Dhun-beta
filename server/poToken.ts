@@ -1,11 +1,36 @@
 import { BotGuardClient, getChallenge } from "bgutils-js/botguard";
+import { buildURL, getHeaders } from "bgutils-js/utils";
 import { WebPoMinter } from "bgutils-js/webpo";
-import { Innertube, UniversalCache } from "youtubei.js";
+import { Innertube, Platform, Types, UniversalCache } from "youtubei.js";
 import { JSDOM } from "jsdom";
 import type { ParsedStreamInfo } from "./parsers.ts";
 
 const REQUEST_KEY = "O43z0dpjhgX20SCx4KAo";
 const MINTER_TTL_MS = 30 * 60 * 1000;
+
+let evalInstalled = false;
+function ensurePlatformEval(): void {
+  if (evalInstalled) return;
+  evalInstalled = true;
+  Platform.shim.eval = (
+    data: Types.BuildScriptResult,
+    env: Record<string, Types.VMPrimative>,
+  ): Types.EvalResult => {
+    const fn = new Function(
+      "__env",
+      `${data.output}
+      const out = {};
+      if (__env.n !== undefined && typeof exportedVars?.nFunction === "function") {
+        out.n = exportedVars.nFunction(__env.n);
+      }
+      if (__env.sig !== undefined && typeof exportedVars?.sigFunction === "function") {
+        out.sig = exportedVars.sigFunction(__env.sig);
+      }
+      return out;`,
+    );
+    return fn(env) as Types.EvalResult;
+  };
+}
 
 interface CachedMinterState {
   minter: WebPoMinter;
@@ -25,6 +50,8 @@ async function ensureMinterState(forceRefresh = false): Promise<CachedMinterStat
   if (!forceRefresh && initPromise) {
     return initPromise;
   }
+
+  ensurePlatformEval();
 
   initPromise = (async () => {
     try {
@@ -63,13 +90,9 @@ async function ensureMinterState(forceRefresh = false): Promise<CachedMinterStat
       const webPoSignalOutput: Parameters<typeof WebPoMinter.create>[1] = [];
       const botguardResponse = await client.snapshot({ webPoSignalOutput });
 
-      const itRes = await fetch("https://jnn-pa.googleapis.com/$rpc/google.internal.waa.v1.Waa/GenerateIT", {
+      const itRes = await fetch(buildURL("GenerateIT"), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json+protobuf",
-          "x-goog-api-key": "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw",
-          "x-user-agent": "grpc-web-javascript/0.1",
-        },
+        headers: getHeaders(),
         body: JSON.stringify([REQUEST_KEY, botguardResponse]),
         signal: AbortSignal.timeout(10_000),
       });
@@ -84,18 +107,35 @@ async function ensureMinterState(forceRefresh = false): Promise<CachedMinterStat
         webPoSignalOutput,
       );
 
+      const ytCookie = process.env.DHUN_YT_COOKIE?.trim() || undefined;
       const baseIt = await Innertube.create({
         cache: new UniversalCache(false),
-        generate_session_locally: true,
-      });
+        cookie: ytCookie,
+        generate_session_locally: false,
+      }).catch(() =>
+        Innertube.create({
+          cache: new UniversalCache(false),
+          cookie: ytCookie,
+          generate_session_locally: true,
+        }),
+      );
       const visitorData = baseIt.session.context.client.visitorData || "";
       const sessionPoToken = visitorData ? await minter.mintAsWebsafeString(visitorData) : "";
       const innertube = await Innertube.create({
         cache: new UniversalCache(false),
+        cookie: ytCookie,
         po_token: sessionPoToken || undefined,
         visitor_data: visitorData || undefined,
-        generate_session_locally: true,
-      });
+        generate_session_locally: false,
+      }).catch(() =>
+        Innertube.create({
+          cache: new UniversalCache(false),
+          cookie: ytCookie,
+          po_token: sessionPoToken || undefined,
+          visitor_data: visitorData || undefined,
+          generate_session_locally: true,
+        }),
+      );
 
       const state: CachedMinterState = {
         minter,
@@ -125,9 +165,8 @@ export async function resolveWithBotGuardPoToken(
   if (!state) return null;
 
   const contentPo = await state.minter.mintAsWebsafeString(videoId).catch(() => "");
-  const audioQuality = quality === "low" ? "AUDIO_QUALITY_LOW" : "AUDIO_QUALITY_MEDIUM";
 
-  for (const clientName of ["WEB", "MWEB"] as const) {
+  for (const clientName of ["YTMUSIC", "IOS", "ANDROID_VR", "MWEB", "WEB"] as const) {
     try {
       const info = await state.innertube.getBasicInfo(videoId, { client: clientName });
       if (info.playability_status?.status !== "OK") continue;
@@ -143,17 +182,24 @@ export async function resolveWithBotGuardPoToken(
         if (!parsed.searchParams.has("pot")) parsed.searchParams.set("pot", contentPo);
         url = parsed.toString();
       }
+      const mimeRaw = fmt.mime_type || "audio/mp4";
+      const codecPart = mimeRaw.includes("codecs=")
+        ? mimeRaw.split("codecs=")[1].replace(/"/g, "").trim()
+        : null;
+      const bitrateBps = fmt.bitrate ?? 128_000;
       return {
         videoId,
         audioUrl: url,
-        mimeType: fmt.mime_type || "audio/mp4",
-        bitrateBps: fmt.bitrate ?? 128_000,
-        audioQuality: fmt.audio_quality ?? audioQuality,
+        mimeType: mimeRaw.split(";")[0].trim() || "audio/mp4",
+        bitrateKbps: bitrateBps > 0 ? Math.round(bitrateBps / 1000) : null,
+        codec: codecPart,
         contentLengthBytes: fmt.content_length ?? null,
-        durationSeconds: info.basic_info?.duration ?? null,
-        expiresInSeconds: 1800,
         userAgent:
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+          clientName === "IOS"
+            ? "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)"
+            : clientName === "ANDROID_VR"
+              ? "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip"
+              : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
       };
     } catch {
       // try next client

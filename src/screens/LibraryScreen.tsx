@@ -2,6 +2,7 @@ import React from "react";
 import { Download, Heart, History, ListMusic, Play, Plus, Settings, Trash2 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { dayBucketLabel, formatBytes, metaLine, pluralise, relativeTimeLabel } from "../utils/format";
+import { triggerLightHaptic } from "../utils/haptics";
 import { historySongsWithTimestamps, likedSongs, playlistSongs } from "../services/library";
 import { Artwork } from "../components/Artwork";
 import { TrackRow } from "../components/TrackRow";
@@ -67,42 +68,55 @@ export const LibraryScreen: React.FC = () => {
         </button>
       </div>
 
-      {/* Frosted Tab Chips */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        {(
-          [
-            { id: "playlists", label: "Playlists", count: library.playlists.length + 1, icon: ListMusic },
-            { id: "downloads", label: "Downloads", count: downloads.length, icon: Download },
-            { id: "history", label: "History", count: historyItems.length, icon: History },
-          ] as const
-        ).map((tab) => {
-          const active = activeTab === tab.id;
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => navigate({ name: "library", tab: tab.id })}
-              className={`min-h-10 px-4 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-all ${
-                active
-                  ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-md"
-                  : "dhun-frosted-chip text-[var(--dhun-text)]"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" />
-              <span>{tab.label}</span>
-              <span className="opacity-75 tabular-nums">{tab.count}</span>
-            </button>
-          );
-        })}
+      {/* Clean Library Tab Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--dhun-border)] mb-6 pb-0.5">
+        <div className="flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="Library sections">
+          {(
+            [
+              { id: "playlists", label: "Playlists", count: library.playlists.length + 1, icon: ListMusic },
+              { id: "downloads", label: "Downloads", count: downloads.length, icon: Download },
+              { id: "history", label: "History", count: historyItems.length, icon: History },
+            ] as const
+          ).map((tab) => {
+            const active = activeTab === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  triggerLightHaptic(8);
+                  navigate({ name: "library", tab: tab.id });
+                }}
+                className={`relative px-3.5 py-2.5 text-xs font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-colors ${
+                  active
+                    ? "text-[var(--dhun-text)]"
+                    : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{tab.label}</span>
+                <span className="opacity-70 tabular-nums">{tab.count}</span>
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full transition-all ${
+                    active ? "bg-[var(--dhun-accent)]" : "bg-transparent"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
 
         {activeTab === "playlists" && (
           <button
             type="button"
             onClick={openCreatePlaylistModal}
-            className="dhun-frosted-chip ml-auto inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-xs font-semibold text-[var(--dhun-text)]"
+            className="inline-flex items-center gap-1.5 h-8 px-3 mb-1 rounded-lg text-xs font-semibold text-[var(--dhun-accent)] hover:bg-[var(--dhun-overlay-hover)] transition-colors"
           >
-            <Plus className="w-4 h-4 text-[var(--dhun-accent)]" />
+            <Plus className="w-4 h-4" />
             New playlist
           </button>
         )}

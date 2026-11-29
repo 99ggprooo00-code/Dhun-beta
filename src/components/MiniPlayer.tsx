@@ -2,7 +2,10 @@ import React from "react";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { Artwork } from "./Artwork";
+import { ReactiveSpectrumBars } from "./AudioVisualizerCanvas";
 import { artworkUrlList } from "../utils/artworkUrls";
+import { formatDuration } from "../utils/format";
+import { triggerLightHaptic } from "../utils/haptics";
 
 interface MiniPlayerProps {
   mode?: "docked" | "floating";
@@ -12,7 +15,7 @@ interface MiniPlayerProps {
  * AcrylicSurface MiniPlayer matching MiniPlayer.kt & reference screenshots:
  * - Thin top progress bar
  * - Blurred artwork acrylic surface behind controls
- * - 48px artwork, title + "artist • Playing/Paused", bare |<, tonal play disc, bare >|
+ * - 48px artwork, title + truncated "artist · duration", bare |<, tonal play disc, bare >|
  */
 export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => {
   const {
@@ -20,6 +23,8 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => 
     playbackStatus,
     currentTime,
     duration,
+    analyserNode,
+    library,
     togglePlayPause,
     nextTrack,
     prevTrack,
@@ -28,7 +33,11 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => 
 
   if (!currentTrack) return null;
 
-  const progress = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+  const effectiveDuration = duration > 0 ? duration : currentTrack.duration;
+  const progress =
+    effectiveDuration > 0
+      ? Math.min(100, Math.max(0, (currentTime / effectiveDuration) * 100))
+      : 0;
   const isPlaying = playbackStatus === "playing";
   const isLoading = playbackStatus === "loading";
   const isError = playbackStatus === "error";
@@ -39,7 +48,16 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => 
       : isError
         ? "Stream unavailable"
         : "Paused";
-  const coverUrl = currentTrack.imageSmall || currentTrack.image ? artworkUrlList(currentTrack.imageSmall || currentTrack.image) : "";
+  const durationLabel =
+    effectiveDuration > 0
+      ? mode === "docked"
+        ? formatDuration(effectiveDuration)
+        : `${formatDuration(currentTime)} / ${formatDuration(effectiveDuration)}`
+      : stateLabel;
+  const coverUrl =
+    currentTrack.imageSmall || currentTrack.image
+      ? artworkUrlList(currentTrack.imageSmall || currentTrack.image)
+      : "";
 
   const content = (
     <div
@@ -78,10 +96,13 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => 
       </div>
 
       {/* Player Strip */}
-      <div className="relative z-10 flex items-center gap-2 px-3 py-2">
+      <div className="relative z-10 flex items-center gap-2 px-3 py-2 min-w-0">
         <button
           type="button"
-          onClick={() => setPlayerExpanded(true)}
+          onClick={() => {
+            triggerLightHaptic(10);
+            setPlayerExpanded(true);
+          }}
           aria-label={`Open full player for ${currentTrack.title}`}
           className="flex items-center gap-3 flex-1 min-w-0 py-0.5 text-left rounded-xl hover:bg-white/5 transition-colors"
         >
@@ -93,20 +114,36 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => 
               size="sm"
             />
           </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-[14px] leading-5 font-semibold truncate text-[var(--dhun-text)]">
-              {currentTrack.title}
-            </span>
-            <span className="text-xs leading-4 text-[var(--dhun-text-secondary)] truncate">
-              {currentTrack.artist || "Unknown artist"} • {stateLabel}
-            </span>
+          <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[14px] leading-5 font-semibold truncate text-[var(--dhun-text)]">
+                {currentTrack.title}
+              </span>
+              {isPlaying && (
+                <ReactiveSpectrumBars
+                  analyser={analyserNode}
+                  isPlaying={isPlaying}
+                  sensitivity={library.settings.visualizerSensitivity}
+                  barCount={4}
+                  className="h-3 shrink-0"
+                />
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 min-w-0 text-xs leading-4 text-[var(--dhun-text-secondary)]">
+              <span className="truncate min-w-0">
+                {currentTrack.artist || "Unknown artist"} · {durationLabel}
+              </span>
+            </div>
           </div>
         </button>
 
         <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
-            onClick={prevTrack}
+            onClick={() => {
+              triggerLightHaptic(10);
+              prevTrack();
+            }}
             aria-label="Previous track"
             className="grid place-items-center w-9 h-9 rounded-full text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)] hover:bg-white/10 transition-colors"
           >
@@ -115,7 +152,10 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => 
 
           <button
             type="button"
-            onClick={togglePlayPause}
+            onClick={() => {
+              triggerLightHaptic(10);
+              togglePlayPause();
+            }}
             aria-label={isPlaying ? "Pause" : "Play"}
             className="grid place-items-center w-11 h-11 rounded-full transition-transform active:scale-95"
             style={{
@@ -134,7 +174,10 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ mode = "floating" }) => 
 
           <button
             type="button"
-            onClick={nextTrack}
+            onClick={() => {
+              triggerLightHaptic(10);
+              nextTrack();
+            }}
             aria-label="Next track"
             className="grid place-items-center w-9 h-9 rounded-full text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)] hover:bg-white/10 transition-colors"
           >

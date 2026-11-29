@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,6 +12,12 @@ import type { HomeSection, MediaItem, Song } from "../types/dhun";
 import { HOME_MOODS, describeFailure } from "../services/api";
 import { DEMO_NOTICE, demoHome } from "../data/demo";
 import { greetingFor } from "../utils/format";
+import { triggerLightHaptic } from "../utils/haptics";
+import {
+  buildListeningProfile,
+  collectCatalogSongs,
+  selectRecommendedForYou,
+} from "../utils/recommendations";
 import { historySongsWithTimestamps, likedSongs } from "../services/library";
 import { HorizontalRail } from "../components/HorizontalRail";
 import { TrackRow } from "../components/TrackRow";
@@ -57,6 +63,7 @@ export const HomeScreen: React.FC = () => {
   const [quickPicks, setQuickPicks] = useState<Song[]>([]);
   const [continuationToken, setContinuationToken] = useState<string | null>(null);
   const [moodRail, setMoodRail] = useState<HomeSection | null>(null);
+  const [seedRecommendations, setSeedRecommendations] = useState<Song[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [failureInfo, setFailureInfo] = useState<ReturnType<typeof describeFailure> | null>(null);
@@ -101,7 +108,46 @@ export const HomeScreen: React.FC = () => {
     return () => ac.abort();
   }, [loadFeed]);
 
-  // When switching mood chips (Focus, Chill, Workout, Party), load a tailored mood shelf
+  // Analyze user listening history & likes for personalized "Recommended for you"
+  const listeningProfile = useMemo(
+    () => buildListeningProfile(library),
+    [library.history, library.likes, library.snapshots],
+  );
+
+  const seedTrackId = listeningProfile.seedTrack?.id ?? "";
+  const seedQuery = listeningProfile.seedQuery;
+
+  // Query live InnerTube related tracks or artist catalog based on recently played metadata
+  useEffect(() => {
+    if (!seedTrackId && !seedQuery) {
+      setSeedRecommendations([]);
+      return;
+    }
+    const ac = new AbortController();
+    const fetchSeed = async () => {
+      try {
+        if (seedTrackId) {
+          const page = await source.radioNext({ videoId: seedTrackId }, ac.signal);
+          if (!ac.signal.aborted && page.tracks.length > 0) {
+            setSeedRecommendations(page.tracks.slice(0, 18));
+            return;
+          }
+        }
+        if (seedQuery) {
+          const found = await source.search("songs", seedQuery, 0, ac.signal);
+          if (!ac.signal.aborted) {
+            setSeedRecommendations(found.filter((i): i is Song => i.kind === "song").slice(0, 18));
+          }
+        }
+      } catch {
+        if (!ac.signal.aborted) setSeedRecommendations([]);
+      }
+    };
+    void fetchSeed();
+    return () => ac.abort();
+  }, [seedTrackId, seedQuery, source, country]);
+
+  // When switching mood tabs (Focus, Chill, Workout, Party), load a tailored mood shelf
   useEffect(() => {
     const moodCfg = HOME_MOODS.find((m) => m.id === homeMood);
     if (!moodCfg?.query) {
@@ -158,15 +204,20 @@ export const HomeScreen: React.FC = () => {
     return [...base].sort((a, b) => score(a.title) - score(b.title));
   })();
 
-  const recommendedTracks =
-    quickPicks.length > 0
-      ? quickPicks.slice(0, 10)
-      : sections.find((s) => s.kind === "songs")?.items.filter((i): i is Song => i.kind === "song") ?? [];
+  const recommendedTracks = useMemo(() => {
+    const catalogSongs = collectCatalogSongs(sections, quickPicks);
+    return selectRecommendedForYou(listeningProfile, catalogSongs, seedRecommendations, 12);
+  }, [listeningProfile, sections, quickPicks, seedRecommendations]);
+
+  const recommendationSubtitle =
+    listeningProfile.topArtists.length > 0
+      ? `Based on ${listeningProfile.topArtists.slice(0, 2).join(" & ")}`
+      : "Curated from the YouTube Music catalogue";
 
   return (
     <div>
-      {/* Authentic Top Greeting Header (DHUN eyebrow + greeting + subtle Settings button) */}
-      <div className="flex items-start justify-between gap-3 mb-4">
+      {/* Editorial Top Header + Quiet Quick Utilities (no stacked double pill rows) */}
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
         <div>
           <p className="dhun-brand-wordmark text-[11px] font-bold uppercase text-[var(--dhun-accent)] mb-1">
             DHUN
@@ -176,112 +227,135 @@ export const HomeScreen: React.FC = () => {
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate({ name: "settings" })}
-          aria-label="Settings"
-          className="md:hidden grid place-items-center w-10 h-10 rounded-full dhun-frosted-chip text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)] shrink-0"
-        >
-          <Settings className="w-[18px] h-[18px]" />
-        </button>
+        <div className="relative flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              triggerLightHaptic(8);
+              navigate({ name: "liked" });
+            }}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)] hover:bg-[var(--dhun-overlay-hover)] transition-colors"
+          >
+            <Heart className="w-3.5 h-3.5 text-[var(--dhun-accent)] fill-current" />
+            <span>Liked</span>
+            {likedList.length > 0 && (
+              <span className="opacity-70 tabular-nums">{likedList.length}</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerLightHaptic(8);
+              navigate({ name: "library", tab: "downloads" });
+            }}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)] hover:bg-[var(--dhun-overlay-hover)] transition-colors"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Offline</span>
+            {downloads.length > 0 && (
+              <span className="opacity-70 tabular-nums">{downloads.length}</span>
+            )}
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setSleepPickerOpen((v) => !v)}
+              aria-expanded={sleepPickerOpen}
+              className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-medium transition-colors ${
+                sleepTimerRemainingSec !== null
+                  ? "text-[var(--dhun-accent)] bg-[var(--dhun-accent-container)]"
+                  : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)] hover:bg-[var(--dhun-overlay-hover)]"
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">
+                {sleepTimerRemainingSec !== null
+                  ? `${Math.ceil(sleepTimerRemainingSec / 60)}m`
+                  : "Sleep"}
+              </span>
+            </button>
+
+            {sleepPickerOpen && (
+              <div className="dhun-glass-dialog absolute right-0 top-10 z-30 w-44 p-1.5 rounded-[18px] shadow-2xl flex flex-col">
+                {[15, 30, 45, 60].map((mins) => (
+                  <button
+                    key={mins}
+                    type="button"
+                    onClick={() => {
+                      setSleepTimerMinutes(mins);
+                      setSleepPickerOpen(false);
+                    }}
+                    className="text-left px-3 py-2 text-xs font-medium rounded-xl hover:bg-[var(--dhun-overlay-hover)]"
+                  >
+                    {mins} minutes
+                  </button>
+                ))}
+                {sleepTimerRemainingSec !== null && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSleepTimerMinutes(null);
+                      setSleepPickerOpen(false);
+                    }}
+                    className="text-left px-3 py-2 text-xs font-medium rounded-xl text-[var(--dhun-error)] hover:bg-[var(--dhun-overlay-hover)]"
+                  >
+                    Turn off timer
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerLightHaptic(10);
+              navigate({ name: "settings" });
+            }}
+            aria-label="Settings"
+            className="md:hidden grid place-items-center w-9 h-9 rounded-lg text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)] hover:bg-[var(--dhun-overlay-hover)] shrink-0"
+          >
+            <Settings className="w-[18px] h-[18px]" />
+          </button>
+        </div>
       </div>
 
-      {/* Mood Filter Chips */}
-      <div className="flex flex-wrap items-center gap-2 mb-2.5">
+      {/* Single Clean Mood Tab Strip */}
+      <div
+        role="tablist"
+        aria-label="Mood filter"
+        className="flex items-center gap-1 overflow-x-auto border-b border-[var(--dhun-border)] mb-5 pb-0.5"
+      >
         {HOME_MOODS.map((m) => {
           const active = homeMood === m.id;
           return (
             <button
               key={m.id}
               type="button"
-              onClick={() => setHomeMood(m.id)}
-              aria-pressed={active}
-              className={`min-h-9 px-4 rounded-full text-xs font-semibold transition-all ${
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                triggerLightHaptic(8);
+                setHomeMood(m.id);
+              }}
+              className={`relative px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 active
-                  ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-md"
-                  : "dhun-frosted-chip text-[var(--dhun-text)]"
+                  ? "text-[var(--dhun-text)]"
+                  : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
               }`}
             >
-              {m.label}
+              <span>{m.label}</span>
+              <span
+                aria-hidden="true"
+                className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full transition-all ${
+                  active ? "bg-[var(--dhun-accent)]" : "bg-transparent"
+                }`}
+              />
             </button>
           );
         })}
-      </div>
-
-      {/* Assist Action Chips Row (Liked songs, Offline, Sleep timer) */}
-      <div className="relative flex flex-wrap items-center gap-2 mb-5">
-        <button
-          type="button"
-          onClick={() => navigate({ name: "liked" })}
-          className="dhun-frosted-chip inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full text-xs font-medium text-[var(--dhun-text)]"
-        >
-          <Heart className="w-3.5 h-3.5 text-[var(--dhun-accent)] fill-current" />
-          <span>Liked songs</span>
-          {likedList.length > 0 && (
-            <span className="text-[var(--dhun-text-secondary)] tabular-nums">({likedList.length})</span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => navigate({ name: "library", tab: "downloads" })}
-          className="dhun-frosted-chip inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full text-xs font-medium text-[var(--dhun-text)]"
-        >
-          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--dhun-text-secondary)]" />
-          <span>Offline</span>
-          {downloads.length > 0 && (
-            <span className="text-[var(--dhun-text-secondary)] tabular-nums">({downloads.length})</span>
-          )}
-        </button>
-
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setSleepPickerOpen((v) => !v)}
-            className={`inline-flex items-center gap-1.5 min-h-9 px-3.5 rounded-full text-xs font-medium transition-colors ${
-              sleepTimerRemainingSec !== null
-                ? "bg-[var(--dhun-accent-container)] text-[var(--dhun-on-accent-container)] border border-[var(--dhun-accent)]/40"
-                : "dhun-frosted-chip text-[var(--dhun-text)]"
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>
-              {sleepTimerRemainingSec !== null
-                ? `${Math.ceil(sleepTimerRemainingSec / 60)}m timer`
-                : "Sleep timer"}
-            </span>
-          </button>
-
-          {sleepPickerOpen && (
-            <div className="dhun-glass-dialog absolute left-0 top-11 z-30 w-44 p-1.5 rounded-[18px] shadow-2xl flex flex-col">
-              {[15, 30, 45, 60].map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  onClick={() => {
-                    setSleepTimerMinutes(mins);
-                    setSleepPickerOpen(false);
-                  }}
-                  className="text-left px-3 py-2 text-xs font-medium rounded-xl hover:bg-[var(--dhun-overlay-hover)]"
-                >
-                  {mins} minutes
-                </button>
-              ))}
-              {sleepTimerRemainingSec !== null && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSleepTimerMinutes(null);
-                    setSleepPickerOpen(false);
-                  }}
-                  className="text-left px-3 py-2 text-xs font-medium rounded-xl text-[var(--dhun-error)] hover:bg-[var(--dhun-overlay-hover)]"
-                >
-                  Turn off timer
-                </button>
-              )}
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Sample / Offline Fallback Notice */}
@@ -337,9 +411,13 @@ export const HomeScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Recommended songs shelf (first artwork rail, matching reference screenshot) */}
+      {/* Personalized Recommended for you shelf */}
       {!loading && recommendedTracks.length > 0 && homeMood === "for-you" && (
-        <HorizontalRail title="Recommended songs" items={recommendedTracks} />
+        <HorizontalRail
+          title="Recommended for you"
+          subtitle={recommendationSubtitle}
+          items={recommendedTracks}
+        />
       )}
 
       {/* Listen again from local history */}

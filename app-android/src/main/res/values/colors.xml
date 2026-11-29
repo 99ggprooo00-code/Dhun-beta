@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0A0A0A</color>
+
+    <!-- Widget palette — AMOLED by decision (device feedback, 2026-09-15):
+         the card is deep black #000000 in EVERY palette and mode, light and
+         dark, pre-S and on Material You hosts. Wallpaper tint is kept ONLY on
+         the accents (play disc, progress fill, active toggles), which is what
+         values-v31 overrides; the names below are the fallback and, for every
+         non-accent role, the final answer. Layouts and drawables reference
+         ONLY these names — never hardcode. -->
+    <color name="widget_background">#000000</color>
+    <color name="widget_on_background">#E6E1E9</color>
+    <color name="widget_secondary">#9D99A9</color>
+    <color name="widget_accent">#BB86FC</color>
+    <color name="widget_on_accent">#000000</color>
+    <color name="widget_track">#3E3D47</color>
+    <color name="widget_outline">#29FFFFFF</color>
+    <color name="widget_artwork_scrim">#2C2B34</color>
+</resources>

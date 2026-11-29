@@ -5,6 +5,7 @@ import type { Album, ArtistPageData, Playlist, Song } from "../types/dhun";
 import { demoAlbumById, demoArtistById, demoPlaylistById } from "../data/demo";
 import { describeFailure } from "../services/api";
 import { formatCount, formatDuration, metaLine, pluralise } from "../utils/format";
+import { triggerLightHaptic } from "../utils/haptics";
 import { likedSongs, playlistSongs } from "../services/library";
 import { Artwork } from "../components/Artwork";
 import { TrackRow } from "../components/TrackRow";
@@ -37,7 +38,10 @@ const EntityHero: React.FC<EntityHeroProps> = ({
     <div className="mb-6">
       <button
         type="button"
-        onClick={goBack}
+        onClick={() => {
+          triggerLightHaptic(8);
+          goBack();
+        }}
         className="dhun-frosted-chip inline-flex items-center gap-1.5 mb-4 h-9 px-3.5 rounded-full text-xs font-semibold text-[var(--dhun-text)]"
       >
         <ArrowLeft className="w-4 h-4" />

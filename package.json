@@ -14,7 +14,11 @@
     "build": "vite build",
     "start": "tsx server.ts",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test server/parsers.test.ts src/utils/artworkUrls.test.ts src/utils/ttmlParser.test.ts src/utils/lyricsSync.test.ts src/utils/queueReorder.test.ts src/utils/recommendations.test.ts",
+    "test:app-web": "npm --prefix app-web test",
+    "check:docs": "python3 scripts/web_player_docs.py docs/web-player",
+    "check:repo": "python3 -m unittest discover -s scripts -p 'test_*.py'"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

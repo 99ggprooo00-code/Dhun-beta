@@ -7,8 +7,8 @@
  * ============================================================================ */
 
 :root {
-  --dhun-font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --dhun-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --dhun-font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --dhun-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --dhun-text-display-large: 400 57px/64px var(--dhun-font-sans);
   --dhun-text-headline-medium: 600 28px/36px var(--dhun-font-sans);
@@ -411,7 +411,7 @@
 
   .dhun-frosted-chip {
     background: var(--dhun-chip-bg);
-    border: 1px solid var(--dhun-glass-edge);
+    border: 1px solid color-mix(in srgb, var(--dhun-glass-edge) 72%, transparent);
     backdrop-filter: blur(14px) saturate(145%);
     -webkit-backdrop-filter: blur(14px) saturate(145%);
     transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
@@ -422,17 +422,25 @@
     border-color: var(--dhun-border-strong);
   }
 
+  /* Quiet borderless list row surface (clean at rest, softly tinted on hover/active) */
+  .dhun-list-row {
+    background: transparent;
+    transition: background-color 150ms ease;
+  }
+
+  .dhun-list-row:hover {
+    background: var(--dhun-overlay-hover);
+  }
+
   .dhun-content-row {
-    background: var(--dhun-row-tint);
-    border: 1px solid color-mix(in srgb, var(--dhun-glass-edge) 60%, transparent);
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    background: color-mix(in srgb, var(--dhun-row-tint) 48%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dhun-border) 75%, transparent);
     transition: background-color 150ms ease, border-color 150ms ease;
   }
 
   .dhun-content-row:hover {
     background: var(--dhun-row-tint-hover);
-    border-color: var(--dhun-border-strong);
+    border-color: color-mix(in srgb, var(--dhun-glass-edge) 72%, transparent);
   }
 
   .dhun-nav-pill {
@@ -440,9 +448,9 @@
     background: linear-gradient(
       180deg,
       color-mix(in srgb, var(--dhun-accent) 32%, transparent) 0%,
-      color-mix(in srgb, var(--dhun-accent) 12%, transparent) 100%
+      color-mix(in srgb, var(--dhun-accent) 14%, transparent) 100%
     );
-    border: 1px solid color-mix(in srgb, var(--dhun-accent) 44%, transparent);
+    border: 1px solid color-mix(in srgb, var(--dhun-accent) 42%, transparent);
     color: var(--dhun-accent);
   }
 
@@ -455,15 +463,16 @@
     border: 1px solid color-mix(in srgb, var(--dhun-accent) 32%, transparent);
   }
 
-  /* Edge-feathered sharp FullPlayer artwork (FeatherMask.kt) */
+  /* Edge-feathered sharp FullPlayer artwork (clean 14px atmospheric edge dissolve) */
   .dhun-feather-edges {
+    border-radius: 14px;
     -webkit-mask-image:
-      linear-gradient(to right, transparent 0%, black 22px, black calc(100% - 22px), transparent 100%),
-      linear-gradient(to bottom, transparent 0%, black 22px, black calc(100% - 22px), transparent 100%);
+      linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 6px, black 14px, black calc(100% - 14px), rgba(0, 0, 0, 0.55) calc(100% - 6px), transparent 100%),
+      linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 6px, black 14px, black calc(100% - 14px), rgba(0, 0, 0, 0.55) calc(100% - 6px), transparent 100%);
     -webkit-mask-composite: source-in;
     mask-image:
-      linear-gradient(to right, transparent 0%, black 22px, black calc(100% - 22px), transparent 100%),
-      linear-gradient(to bottom, transparent 0%, black 22px, black calc(100% - 22px), transparent 100%);
+      linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.55) 6px, black 14px, black calc(100% - 14px), rgba(0, 0, 0, 0.55) calc(100% - 6px), transparent 100%),
+      linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 6px, black 14px, black calc(100% - 14px), rgba(0, 0, 0, 0.55) calc(100% - 6px), transparent 100%);
     mask-composite: intersect;
   }
 
@@ -472,48 +481,61 @@
     -webkit-mask-image: linear-gradient(
       to bottom,
       transparent 0%,
-      black 44px,
-      black calc(100% - 44px),
+      black 48px,
+      black calc(100% - 48px),
       transparent 100%
     );
     mask-image: linear-gradient(
       to bottom,
       transparent 0%,
-      black 44px,
-      black calc(100% - 44px),
+      black 48px,
+      black calc(100% - 48px),
       transparent 100%
     );
   }
 
-  /* Sung lyric tapered horizontal frosted pill (lyricsActiveHighlightBrush) */
-  .dhun-lyrics-active-pill {
-    background:
-      linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(255, 255, 255, 0.11) 18%,
-        rgba(255, 255, 255, 0.11) 82%,
-        transparent 100%
-      ),
-      color-mix(in srgb, var(--dhun-background) 24%, transparent);
-    backdrop-filter: blur(10px) saturate(140%);
-    -webkit-backdrop-filter: blur(10px) saturate(140%);
+  /* Apple Music-style fluid backdrop drift layers */
+  .dhun-canvas-drift-a {
+    animation: dhun-drift-a 26s ease-in-out infinite alternate;
+    will-change: transform;
   }
 
-  [data-dhun-theme="light"] .dhun-lyrics-active-pill {
-    background:
-      linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(0, 0, 0, 0.08) 18%,
-        rgba(0, 0, 0, 0.08) 82%,
-        transparent 100%
-      ),
-      color-mix(in srgb, var(--dhun-background) 32%, transparent);
+  .dhun-canvas-drift-b {
+    animation: dhun-drift-b 34s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  [data-playing="false"] .dhun-canvas-drift-a,
+  [data-playing="false"] .dhun-canvas-drift-b {
+    animation-play-state: paused;
   }
 }
 
-/* Now-playing dancing bars */
+@keyframes dhun-drift-a {
+  0% {
+    transform: translate3d(-4%, -3%, 0) scale(1.12) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(5%, 3%, 0) scale(1.22) rotate(9deg);
+  }
+  100% {
+    transform: translate3d(-2%, 6%, 0) scale(1.16) rotate(-6deg);
+  }
+}
+
+@keyframes dhun-drift-b {
+  0% {
+    transform: translate3d(5%, 4%, 0) scale(1.24) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-5%, -2%, 0) scale(1.15) rotate(-11deg);
+  }
+  100% {
+    transform: translate3d(3%, -5%, 0) scale(1.26) rotate(7deg);
+  }
+}
+
+/* Now-playing dancing bars (adapts to Relaxed vs Reactive sensitivity) */
 .dhun-eq-bars {
   display: inline-flex;
   align-items: flex-end;
@@ -528,16 +550,24 @@
   border-radius: 999px;
   background: var(--dhun-accent);
   box-shadow: 0 0 6px var(--dhun-accent);
-  animation: dhun-bars 900ms infinite ease-in-out;
+  animation: dhun-bars var(--dhun-eq-duration, 760ms) infinite ease-in-out;
   transform-origin: bottom;
 }
 
+[data-dhun-visualizer="relaxed"] .dhun-eq-bars i {
+  --dhun-eq-duration: 1320ms;
+}
+
+[data-dhun-visualizer="reactive"] .dhun-eq-bars i {
+  --dhun-eq-duration: 620ms;
+}
+
 .dhun-eq-bars i:nth-child(2) {
-  animation-delay: 160ms;
+  animation-delay: 150ms;
 }
 
 .dhun-eq-bars i:nth-child(3) {
-  animation-delay: 320ms;
+  animation-delay: 300ms;
 }
 
 @keyframes dhun-bars {
@@ -590,8 +620,49 @@
   letter-spacing: var(--dhun-tracking-brand);
 }
 
+/* Custom sleek tactile range slider replacing generic browser input chrome */
 input[type="range"].dhun-range {
-  accent-color: var(--dhun-accent);
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].dhun-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dhun-border-strong);
+}
+
+input[type="range"].dhun-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--dhun-accent);
+  margin-top: -4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease;
+}
+
+input[type="range"].dhun-range:hover::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+input[type="range"].dhun-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dhun-border-strong);
+}
+
+input[type="range"].dhun-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dhun-accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

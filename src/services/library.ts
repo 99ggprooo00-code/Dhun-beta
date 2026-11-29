@@ -11,6 +11,7 @@ import type {
   RepeatMode,
   Song,
   ThemeMode,
+  VisualizerSensitivity,
 } from "../types/dhun";
 import { checkBackupText } from "./backupPolicy";
 import { DEFAULT_EQUALIZER_STATE, EQUALIZER_BANDS, clampDb } from "../utils/equalizer";
@@ -32,6 +33,7 @@ export const ACCENTS: readonly AccentId[] = ["brand", "azure", "jade", "amber", 
 export const ACCENT_MODES: readonly AccentMode[] = ["static", "artwork"];
 export const LYRICS_SIZES: readonly LyricsTextSize[] = ["small", "default", "large"];
 export const LYRICS_PROVIDERS: readonly LyricsProviderPref[] = ["auto", "ytm", "lrclib", "lrclib_search"];
+export const VISUALIZER_SENSITIVITIES: readonly VisualizerSensitivity[] = ["relaxed", "reactive"];
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "dark",
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lyricsRomanizationEnabled: false,
   backdropBlurPercent: 50,
   backdropBrightnessPercent: 55,
+  visualizerSensitivity: "reactive",
 };
 
 export interface ExtraPersistedState {
@@ -230,6 +233,11 @@ export function normaliseLibrary(raw: unknown): LibraryData {
       110,
       DEFAULT_SETTINGS.backdropBrightnessPercent,
     ),
+    visualizerSensitivity: VISUALIZER_SENSITIVITIES.includes(
+      rawSettings.visualizerSensitivity as VisualizerSensitivity,
+    )
+      ? (rawSettings.visualizerSensitivity as VisualizerSensitivity)
+      : DEFAULT_SETTINGS.visualizerSensitivity,
   };
 
   const recentSearches = [

@@ -12,7 +12,14 @@ import {
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { COUNTRY_OPTIONS } from "../services/api";
-import type { AccentId, LyricsProviderPref, LyricsTextSize, ThemeMode } from "../types/dhun";
+import type {
+  AccentId,
+  LyricsProviderPref,
+  LyricsTextSize,
+  ThemeMode,
+  VisualizerSensitivity,
+} from "../types/dhun";
+import { triggerLightHaptic } from "../utils/haptics";
 import { EqualizerPanel } from "../components/EqualizerPanel";
 
 const THEME_OPTIONS: Array<{ id: ThemeMode; label: string }> = [
@@ -22,21 +29,58 @@ const THEME_OPTIONS: Array<{ id: ThemeMode; label: string }> = [
   { id: "system", label: "System" },
 ];
 
-const ACCENT_OPTIONS: Array<{ id: AccentId; label: string }> = [
-  { id: "brand", label: "Violet" },
-  { id: "azure", label: "Azure" },
-  { id: "jade", label: "Jade" },
-  { id: "amber", label: "Amber" },
-  { id: "rose", label: "Rose" },
-  { id: "cyan", label: "Cyan" },
+const ACCENT_OPTIONS: Array<{ id: AccentId; label: string; swatch: string }> = [
+  { id: "brand", label: "Violet", swatch: "#bb86fc" },
+  { id: "azure", label: "Azure", swatch: "#529bff" },
+  { id: "jade", label: "Jade", swatch: "#3cd08b" },
+  { id: "amber", label: "Amber", swatch: "#f4af37" },
+  { id: "rose", label: "Rose", swatch: "#f75f89" },
+  { id: "cyan", label: "Cyan", swatch: "#2dd4bf" },
+];
+
+const VISUALIZER_SENSITIVITY_OPTIONS: Array<{
+  id: VisualizerSensitivity;
+  label: string;
+  hint: string;
+}> = [
+  { id: "relaxed", label: "Relaxed", hint: "Gentle ambient flow" },
+  { id: "reactive", label: "Reactive", hint: "Punchy spectrum response" },
 ];
 
 const PROVIDER_OPTIONS: Array<{ id: LyricsProviderPref; label: string }> = [
   { id: "auto", label: "Auto" },
+  { id: "ytm", label: "YouTube Music" },
   { id: "lrclib", label: "LRCLIB Exact" },
   { id: "lrclib_search", label: "LRCLIB Search" },
-  { id: "ytm", label: "YouTube Music" },
 ];
+
+const DhunSwitch: React.FC<{
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}> = ({ checked, onChange, label }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={() => onChange(!checked)}
+    className={`relative inline-flex items-center shrink-0 w-11 h-6 rounded-full border transition-colors ${
+      checked
+        ? "bg-[var(--dhun-accent)] border-[var(--dhun-accent)]"
+        : "bg-[var(--dhun-chip-bg)] border-[var(--dhun-glass-edge)]"
+    }`}
+  >
+    <span
+      aria-hidden="true"
+      className={`inline-block w-4 h-4 rounded-full transition-transform ${
+        checked
+          ? "translate-x-[22px] bg-[var(--dhun-on-accent)]"
+          : "translate-x-[3px] bg-[var(--dhun-text-secondary)]"
+      }`}
+    />
+  </button>
+);
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -92,9 +136,12 @@ export const SettingsScreen: React.FC = () => {
       <div className="flex items-center gap-3 mb-6">
         <button
           type="button"
-          onClick={goBack}
+          onClick={() => {
+            triggerLightHaptic(8);
+            goBack();
+          }}
           aria-label="Back"
-          className="md:hidden dhun-frosted-chip w-10 h-10 grid place-items-center rounded-full"
+          className="md:hidden dhun-frosted-chip w-10 h-10 shrink-0 relative z-10 grid place-items-center rounded-full cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -143,22 +190,22 @@ export const SettingsScreen: React.FC = () => {
           <h2 className="text-base font-semibold">Appearance & Backdrop</h2>
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <div>
             <span className="text-xs font-semibold text-[var(--dhun-text-secondary)] block mb-2">
               Theme
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-[color-mix(in_srgb,var(--dhun-text)_6%,transparent)] border border-[var(--dhun-border)]">
               {THEME_OPTIONS.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => updateSettings({ theme: t.id })}
                   aria-pressed={settings.theme === t.id}
-                  className={`min-h-9 px-4 rounded-full text-xs font-semibold transition-all ${
+                  className={`min-h-8 px-3.5 rounded-lg text-xs font-semibold transition-all ${
                     settings.theme === t.id
-                      ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-md"
-                      : "dhun-frosted-chip text-[var(--dhun-text)]"
+                      ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-sm"
+                      : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
                   }`}
                 >
                   {t.label}
@@ -168,37 +215,78 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           <div>
-            <span className="text-xs font-semibold text-[var(--dhun-text-secondary)] block mb-2">
+            <span className="text-xs font-semibold text-[var(--dhun-text-secondary)] block mb-2.5">
               Accent colour
             </span>
-            <div className="flex flex-wrap gap-2">
-              {ACCENT_OPTIONS.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => updateSettings({ accent: a.id, accentMode: "static" })}
-                  aria-pressed={settings.accent === a.id && settings.accentMode === "static"}
-                  className={`min-h-9 px-4 rounded-full text-xs font-semibold transition-all ${
-                    settings.accent === a.id && settings.accentMode === "static"
-                      ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-md"
-                      : "dhun-frosted-chip text-[var(--dhun-text)]"
-                  }`}
-                >
-                  {a.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2.5">
+              {ACCENT_OPTIONS.map((a) => {
+                const selected = settings.accent === a.id && settings.accentMode === "static";
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => updateSettings({ accent: a.id, accentMode: "static" })}
+                    aria-label={a.label}
+                    aria-pressed={selected}
+                    title={a.label}
+                    className={`w-8 h-8 rounded-full transition-transform grid place-items-center ${
+                      selected
+                        ? "ring-2 ring-offset-2 ring-offset-[var(--dhun-surface)] ring-[var(--dhun-text)] scale-110"
+                        : "opacity-85 hover:opacity-100 hover:scale-105"
+                    }`}
+                    style={{ backgroundColor: a.swatch }}
+                  />
+                );
+              })}
               <button
                 type="button"
                 onClick={() => updateSettings({ accentMode: "artwork" })}
                 aria-pressed={settings.accentMode === "artwork"}
-                className={`min-h-9 px-4 rounded-full text-xs font-semibold transition-all ${
+                className={`min-h-8 px-3.5 rounded-lg text-xs font-semibold border transition-all ${
                   settings.accentMode === "artwork"
-                    ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-md"
-                    : "dhun-frosted-chip text-[var(--dhun-text)]"
+                    ? "bg-[var(--dhun-accent)] border-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-sm"
+                    : "border-[var(--dhun-border)] text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
                 }`}
               >
                 Dynamic (Artwork)
               </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-1 border-t border-[var(--dhun-border)]">
+            <div>
+              <div className="text-sm font-medium">Visualizer sensitivity</div>
+              <div className="text-xs text-[var(--dhun-text-secondary)]">
+                Adjust Now Playing equalizer and canvas animation speed
+              </div>
+            </div>
+            <div
+              role="group"
+              aria-label="Visualizer sensitivity"
+              className="inline-flex gap-1 p-1 rounded-xl bg-[color-mix(in_srgb,var(--dhun-text)_6%,transparent)] border border-[var(--dhun-border)]"
+            >
+              {VISUALIZER_SENSITIVITY_OPTIONS.map((opt) => {
+                const active = (settings.visualizerSensitivity || "reactive") === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    title={opt.hint}
+                    aria-pressed={active}
+                    onClick={() => {
+                      triggerLightHaptic(8);
+                      updateSettings({ visualizerSensitivity: opt.id });
+                    }}
+                    className={`min-h-8 px-3.5 rounded-lg text-xs font-semibold transition-all ${
+                      active
+                        ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-sm"
+                        : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -246,35 +334,33 @@ export const SettingsScreen: React.FC = () => {
         </div>
 
         <div className="flex flex-col divide-y divide-[var(--dhun-border)]">
-          <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-4 py-3">
             <div>
               <div className="text-sm font-medium">Endless radio</div>
               <div className="text-xs text-[var(--dhun-text-secondary)]">
                 Automatically queue related YouTube Music tracks via seamless /next radio
               </div>
             </div>
-            <input
-              type="checkbox"
+            <DhunSwitch
               checked={settings.endlessRadio}
-              onChange={(e) => updateSettings({ endlessRadio: e.target.checked })}
-              className="w-5 h-5 accent-[var(--dhun-accent)]"
+              onChange={(checked) => updateSettings({ endlessRadio: checked })}
+              label="Endless radio"
             />
-          </label>
+          </div>
 
-          <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-4 py-3">
             <div>
               <div className="text-sm font-medium">Synced lyrics</div>
               <div className="text-xs text-[var(--dhun-text-secondary)]">
                 Fetch synced or plain lyrics for playing tracks
               </div>
             </div>
-            <input
-              type="checkbox"
+            <DhunSwitch
               checked={settings.lyricsEnabled}
-              onChange={(e) => updateSettings({ lyricsEnabled: e.target.checked })}
-              className="w-5 h-5 accent-[var(--dhun-accent)]"
+              onChange={(checked) => updateSettings({ lyricsEnabled: checked })}
+              label="Synced lyrics"
             />
-          </label>
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 py-3">
             <div>
@@ -301,35 +387,33 @@ export const SettingsScreen: React.FC = () => {
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-4 py-3">
             <div>
               <div className="text-sm font-medium">Auto-scroll lyrics</div>
               <div className="text-xs text-[var(--dhun-text-secondary)]">
                 Keep the active lyric line centred during playback
               </div>
             </div>
-            <input
-              type="checkbox"
+            <DhunSwitch
               checked={settings.lyricsAutoScroll}
-              onChange={(e) => updateSettings({ lyricsAutoScroll: e.target.checked })}
-              className="w-5 h-5 accent-[var(--dhun-accent)]"
+              onChange={(checked) => updateSettings({ lyricsAutoScroll: checked })}
+              label="Auto-scroll lyrics"
             />
-          </label>
+          </div>
 
-          <label className="flex items-center justify-between gap-4 py-3 cursor-pointer">
+          <div className="flex items-center justify-between gap-4 py-3">
             <div>
               <div className="text-sm font-medium">Show transliteration / romanization</div>
               <div className="text-xs text-[var(--dhun-text-secondary)]">
                 Add phonetic pronunciation beneath supported non-Latin lines
               </div>
             </div>
-            <input
-              type="checkbox"
+            <DhunSwitch
               checked={settings.lyricsRomanizationEnabled}
-              onChange={(e) => updateSettings({ lyricsRomanizationEnabled: e.target.checked })}
-              className="w-5 h-5 accent-[var(--dhun-accent)]"
+              onChange={(checked) => updateSettings({ lyricsRomanizationEnabled: checked })}
+              label="Show transliteration or romanization"
             />
-          </label>
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 py-3">
             <div>
@@ -402,20 +486,19 @@ export const SettingsScreen: React.FC = () => {
           <h2 className="text-base font-semibold">Privacy & This Browser</h2>
         </div>
 
-        <label className="flex items-center justify-between gap-4 pb-3 border-b border-[var(--dhun-border)] cursor-pointer">
+        <div className="flex items-center justify-between gap-4 pb-3 border-b border-[var(--dhun-border)]">
           <div>
             <div className="text-sm font-medium">Record listening history</div>
             <div className="text-xs text-[var(--dhun-text-secondary)]">
               Save played tracks locally in this browser’s History tab
             </div>
           </div>
-          <input
-            type="checkbox"
+          <DhunSwitch
             checked={settings.recordHistory}
-            onChange={(e) => updateSettings({ recordHistory: e.target.checked })}
-            className="w-5 h-5 accent-[var(--dhun-accent)]"
+            onChange={(checked) => updateSettings({ recordHistory: checked })}
+            label="Record listening history"
           />
-        </label>
+        </div>
 
         {!libraryPersistent && (
           <p className="text-xs text-[var(--dhun-warning)] mt-3">

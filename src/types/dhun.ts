@@ -7,6 +7,7 @@ export type SearchKind = "songs" | "videos" | "albums" | "artists" | "playlists"
 export type HomeMood = "for-you" | "focus" | "chill" | "workout" | "party";
 export type LyricsTextSize = "small" | "default" | "large";
 export type LyricsProviderPref = "auto" | "ytm" | "lrclib" | "lrclib_search";
+export type VisualizerSensitivity = "relaxed" | "reactive";
 
 export type PlaybackStatus =
   | "idle"
@@ -166,6 +167,7 @@ export interface AppSettings {
   lyricsRomanizationEnabled: boolean;
   backdropBlurPercent: number;
   backdropBrightnessPercent: number;
+  visualizerSensitivity: VisualizerSensitivity;
 }
 
 export interface LibraryData {

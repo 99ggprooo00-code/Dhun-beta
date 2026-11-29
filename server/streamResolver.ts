@@ -1,6 +1,8 @@
 import { Readable } from "node:stream";
 import type { Request, Response } from "express";
 import {
+  ALT_CLIENT_ANDROID_VR,
+  ALT_CLIENT_IOS,
   ALT_CLIENT_MWEB,
   ALT_CLIENT_TV,
   ALT_CLIENT_TV_DOWNGRADED,
@@ -57,6 +59,7 @@ function makeAltStrategy(alt: AltInnertubeClient): Strategy {
 const WAVES: Strategy[][] = [
   [makeAltStrategy(ALT_CLIENT_VISIONOS)],
   [makeAltStrategy(ALT_CLIENT_TV), makeAltStrategy(ALT_CLIENT_TV_DOWNGRADED), makeAltStrategy(ALT_CLIENT_TV_SIMPLY)],
+  [makeAltStrategy(ALT_CLIENT_IOS), makeAltStrategy(ALT_CLIENT_ANDROID_VR)],
   [
     makeAltStrategy(ALT_CLIENT_MWEB),
     {

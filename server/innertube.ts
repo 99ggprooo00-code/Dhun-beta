@@ -110,6 +110,36 @@ export const ALT_CLIENT_MWEB: AltInnertubeClient = {
   },
 };
 
+export const ALT_CLIENT_IOS: AltInnertubeClient = {
+  label: "ios",
+  name: "IOS",
+  version: "20.10.4",
+  headerId: "5",
+  userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+  contextExtras: {
+    deviceMake: "Apple",
+    deviceModel: "iPhone16,2",
+    osName: "iOS",
+    osVersion: "18.3.2.22D82",
+  },
+};
+
+export const ALT_CLIENT_ANDROID_VR: AltInnertubeClient = {
+  label: "android_vr",
+  name: "ANDROID_VR",
+  version: "1.62.27",
+  headerId: "28",
+  userAgent:
+    "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+  contextExtras: {
+    deviceMake: "Oculus",
+    deviceModel: "Quest 3",
+    androidSdkVersion: "32",
+    osName: "Android",
+    osVersion: "12L",
+  },
+};
+
 export function parseVisitorDataFromHomepage(html: string): string | null {
   if (!html) return null;
   const match =
@@ -250,6 +280,10 @@ export class InnerTubeClient {
       };
       if (this.cachedMusicVisitorData) {
         headers["X-Goog-Visitor-Id"] = this.cachedMusicVisitorData;
+      }
+      const ytCookie = process.env.DHUN_YT_COOKIE?.trim();
+      if (ytCookie) {
+        headers.Cookie = ytCookie;
       }
 
       try {
@@ -501,6 +535,8 @@ export class InnerTubeClient {
       "Content-Type": "application/json",
     };
     if (visitorData) headers["X-Goog-Visitor-Id"] = visitorData;
+    const ytCookie = process.env.DHUN_YT_COOKIE?.trim();
+    if (ytCookie) headers.Cookie = ytCookie;
 
     await globalRateGate.waitIfTripped();
     const timeoutSignal = AbortSignal.timeout(ALT_TIMEOUT_MS);

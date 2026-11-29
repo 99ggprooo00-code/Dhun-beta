@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    # Session branches build too: a commit pushed to `arena/**` before its PR
+    # exists used to get NO CI at all, silently (2026-09-06 handoff, Task B).
+    branches: [main, "arena/**"]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Packaging and fixture helper tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: PowerShell packaging helper syntax
+        shell: pwsh
+        run: ./scripts/check_powershell_syntax.ps1
+
+      - name: "Unit tests — shared domain (queue, parsers, resolvers)"
+        run: ./gradlew :shared:jvmTest --no-daemon
+
+      # Named explicitly so a red Android suite cannot hide behind the
+      # assembleDebug coupling (app-android/build.gradle.kts). That
+      # dependsOn stays: packaging jobs (beta-release / Build APK) still
+      # invoke only assembleDebug, and must keep failing on a red test.
+      - name: "Unit tests — Android (Robolectric)"
+        run: ./gradlew :app-android:testDebugUnitTest --no-daemon
+
+      - name: Android debug build
+        run: ./gradlew :app-android:assembleDebug --no-daemon
+
+      # S6 requires a clean-target install of APK + AAB + MSI. The AAB is only
+      # ever built by beta-release.yml's `aab` job, which is
+      # `workflow_dispatch`-gated — and the maintenance agent's token gets
+      # HTTP 403 on dispatch (verified for legacy `test-release.yml`; no new
+      # dispatch is claimed). So `:app-android:bundleDebug`
+      # had NO automated coverage, while PR #131 added a `splits { abi }` block
+      # to this module after that job last ran. A bundle path that only breaks
+      # at release time is the worst place to discover it.
+      - name: "Android App Bundle compiles (S6 AAB gate)"
+        run: ./gradlew :app-android:bundleDebug --no-daemon
+
+      # minSdk is 24 (Android 7.0). Nothing else in CI compiles against that
+      # floor: assembleDebug happily links API-26+ calls that crash on API 24-25.
+      # NewApi (scoped in app-android/build.gradle.kts) fails the build on them.
+      - name: "Android Lint — API 24 floor (NewApi)"
+        run: ./gradlew :app-android:lintDebug --no-daemon
+
+      # The step above only analyses :app-android's own sources: AGP does not
+      # lint a module's library dependencies unless `checkDependencies` is set.
+      # shared/src/androidMain holds the expect/actual Android code
+      # (connectivity, blur, download transport, storage probes), so it needs
+      # its own NewApi run. Config lives in shared/build.gradle.kts lint { }.
+      - name: "Android Lint — shared androidMain API 24 floor (NewApi)"
+        run: ./gradlew :shared:lintDebug --no-daemon
+
+      - name: Probe compiles
+        run: ./gradlew :tools:playback-probe:compileKotlin --no-daemon
+
+      - name: "Unit tests — extraction-health classification"
+        run: ./gradlew :tools:playback-probe:test --no-daemon
+
+      # Desktop was previously only compiled by the MSI job on pushes to main;
+      # PRs touching app-desktop (Phase 12/14) must fail here, not after merge.
+      - name: Desktop compiles
+        run: ./gradlew :app-desktop:compileKotlinJvm --no-daemon
+
+      # The desktop jvmTest source set (jump-list/tray pure cores) exists
+      # since candidate 27 but was never executed by CI — compileKotlinJvm
+      # only compiles jvmMain. Keep the full app-shell Compose/Skia evidence
+      # matrix in the dedicated Visual evidence workflow rather than running
+      # that memory-heavy screenshot suite twice on every PR.
+      - name: "Unit tests — Desktop (JVM)"
+        run: ./gradlew :app-desktop:jvmTest -PexcludeVisualEvidence=true --no-daemon
+
+      # Logs/artifacts are not downloadable in every development environment.
+      # Read the executed JUnit XML, never the number of @Test annotations, and
+      # put exact per-target totals in the check-run annotations. always() makes
+      # partial failure evidence visible without changing the job conclusion.
+      - name: Summarize executed test reports
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import xml.etree.ElementTree as ET
+
+          targets = {
+              "shared_jvm": "shared/build/test-results/jvmTest/TEST-*.xml",
+              "android_robolectric": "app-android/build/test-results/testDebugUnitTest/TEST-*.xml",
+              "playback_probe": "tools/playback-probe/build/test-results/test/TEST-*.xml",
+              "desktop_jvm": "app-desktop/build/test-results/jvmTest/TEST-*.xml",
+          }
+          evidence = {}
+          for target, pattern in targets.items():
+              paths = sorted(glob.glob(pattern))
+              totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+              for path in paths:
+                  suite = ET.parse(path).getroot()
+                  for key in totals:
+                      totals[key] += int(float(suite.attrib.get(key, "0")))
+              evidence[target] = {"reports": len(paths), **totals}
+
+          os.makedirs("build/test-evidence", exist_ok=True)
+          with open("build/test-evidence/test-counts.json", "w", encoding="utf-8") as handle:
+              json.dump(evidence, handle, indent=2, sort_keys=True)
+              handle.write("\n")
+          summary = "; ".join(
+              f"{target}: reports={values['reports']} tests={values['tests']} "
+              f"failures={values['failures']} errors={values['errors']} skipped={values['skipped']}"
+              for target, values in evidence.items()
+          )
+          print(f"::notice title=DHUN executed test counts::{summary}")
+          PY
+
+      - name: Upload executed test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-reports
+          if-no-files-found: warn
+          path: |
+            build/test-evidence/test-counts.json
+            shared/build/test-results/jvmTest/*.xml
+            app-android/build/test-results/testDebugUnitTest/*.xml
+            tools/playback-probe/build/test-results/test/*.xml
+            app-desktop/build/test-results/jvmTest/*.xml
+            app-desktop/build/outputs/visual-evidence/*.png

@@ -37,12 +37,18 @@ export const TrackRow: React.FC<TrackRowProps> = ({
 
   return (
     <li
-      className={`dhun-content-row group grid grid-cols-[1fr_auto] items-center gap-1 rounded-[16px] ${
+      className={`dhun-list-row relative group grid grid-cols-[1fr_auto] items-center gap-1 rounded-[16px] ${
         isCurrent
-          ? "!bg-[color-mix(in_srgb,var(--dhun-accent)_16%,var(--dhun-row-tint))] !border-[color-mix(in_srgb,var(--dhun-accent)_40%,transparent)]"
+          ? "bg-[color-mix(in_srgb,var(--dhun-accent)_13%,transparent)]"
           : ""
       }`}
     >
+      {isCurrent && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0.5 top-2.5 bottom-2.5 w-[3px] rounded-full bg-[var(--dhun-accent)]"
+        />
+      )}
       <button
         type="button"
         onClick={handlePlay}

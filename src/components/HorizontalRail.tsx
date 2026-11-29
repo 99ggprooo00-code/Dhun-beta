@@ -4,6 +4,7 @@ import { MediaCard } from "./MediaCard";
 
 interface HorizontalRailProps {
   title: string;
+  subtitle?: string;
   items: MediaItem[];
   onMore?: () => void;
   moreLabel?: string;
@@ -11,6 +12,7 @@ interface HorizontalRailProps {
 
 export const HorizontalRail: React.FC<HorizontalRailProps> = ({
   title,
+  subtitle,
   items,
   onMore,
   moreLabel = "More",
@@ -19,10 +21,17 @@ export const HorizontalRail: React.FC<HorizontalRailProps> = ({
 
   return (
     <section className="mt-7">
-      <div className="flex items-baseline justify-between gap-4 mb-3">
-        <h2 className="m-0 text-[21px] leading-7 font-semibold text-[var(--dhun-text)] tracking-tight">
-          {title}
-        </h2>
+      <div className="flex items-end justify-between gap-4 mb-3">
+        <div className="min-w-0">
+          <h2 className="m-0 text-[21px] leading-7 font-semibold text-[var(--dhun-text)] tracking-tight truncate">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-[var(--dhun-text-secondary)] truncate">
+              {subtitle}
+            </p>
+          )}
+        </div>
         {onMore && (
           <button
             type="button"

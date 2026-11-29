@@ -6,14 +6,16 @@ import { artworkUrlList } from "../utils/artworkUrls";
  * App-wide NowPlayingBackdrop matching NowPlayingBackdrop.kt / NowPlayingBackdropPolicy:
  * - Renders blurred low-res (544px) artwork behind Home, Search, Library, Browse, Settings, About.
  * - Single vertical tonal veil whose opacity smoothly adapts to backdropBrightnessPercent.
+ * - Subtle living breath while playing (pauses automatically when paused / reduced motion).
  * - Sets data-dhun-backdrop="active" so the default body::before gradient yields cleanly.
  */
 export const NowPlayingBackdrop: React.FC = () => {
-  const { currentTrack, library, resolvedTheme } = useApp();
+  const { currentTrack, playbackStatus, library, resolvedTheme } = useApp();
   const [loadedUrl, setLoadedUrl] = useState<string>("");
 
   const rawUrl = currentTrack?.imageSmall || currentTrack?.image || "";
   const coverUrl = rawUrl ? artworkUrlList(rawUrl) : "";
+  const isPlaying = playbackStatus === "playing";
 
   useEffect(() => {
     if (!coverUrl) {
@@ -65,6 +67,7 @@ export const NowPlayingBackdrop: React.FC = () => {
   return (
     <div
       aria-hidden="true"
+      data-playing={isPlaying ? "true" : "false"}
       className={`fixed inset-0 -z-10 pointer-events-none overflow-hidden transition-opacity duration-500 ${
         active ? "opacity-100" : "opacity-0"
       }`}
@@ -73,7 +76,7 @@ export const NowPlayingBackdrop: React.FC = () => {
         src={coverUrl}
         alt=""
         referrerPolicy="no-referrer"
-        className="w-full h-full object-cover scale-125 transition-all duration-700"
+        className="dhun-canvas-drift-a w-full h-full object-cover scale-125 transition-all duration-700"
         style={{
           filter: `blur(${blurPx}px) saturate(145%)`,
           transformOrigin: "center",

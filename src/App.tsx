@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Home, ListMusic, Search, Settings } from "lucide-react";
 import { AppProvider, useApp } from "./context/AppContext";
+import { triggerLightHaptic } from "./utils/haptics";
 import { HomeScreen } from "./screens/HomeScreen";
 import { SearchScreen } from "./screens/SearchScreen";
 import { LibraryScreen } from "./screens/LibraryScreen";
@@ -19,7 +20,227 @@ import { FullPlayer } from "./components/FullPlayer";
 import { GlobalModals } from "./components/Modals";
 
 const AppShell: React.FC = () => {
-  const { route, navigate, toast, currentTrack } = useApp();
+  const {
+    route,
+    navigate,
+    toast,
+    currentTrack,
+    currentTime,
+    library,
+    isPlayerExpanded,
+    setPlayerExpanded,
+    queueSheetOpen,
+    setQueueSheetOpen,
+    togglePlayPause,
+    seekTo,
+    nextTrack,
+    prevTrack,
+    toggleShuffle,
+    cycleRepeat,
+    toggleMute,
+    setVolume,
+    confirmDialog,
+    closeConfirm,
+    playlistFormMode,
+    closePlaylistFormModal,
+    addToPlaylistSong,
+    closeAddToPlaylist,
+    trackMenuSong,
+    closeTrackMenu,
+    equalizerModalOpen,
+    setEqualizerModalOpen,
+    shortcutsOpen,
+    setShortcutsOpen,
+  } = useApp();
+
+  // Global keyboard shortcuts captured in src/App.tsx
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const inEditable = Boolean(
+        target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable),
+      );
+
+      if (e.key === "Escape") {
+        if (confirmDialog) {
+          closeConfirm();
+          return;
+        }
+        if (playlistFormMode) {
+          closePlaylistFormModal();
+          return;
+        }
+        if (addToPlaylistSong) {
+          closeAddToPlaylist();
+          return;
+        }
+        if (trackMenuSong) {
+          closeTrackMenu();
+          return;
+        }
+        if (equalizerModalOpen) {
+          setEqualizerModalOpen(false);
+          return;
+        }
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+          return;
+        }
+        if (queueSheetOpen) {
+          setQueueSheetOpen(false);
+          return;
+        }
+        if (isPlayerExpanded) {
+          setPlayerExpanded(false);
+          return;
+        }
+      }
+
+      if (inEditable) return;
+
+      const interactiveFocus = Boolean(
+        target &&
+          (target.tagName === "BUTTON" ||
+            target.tagName === "A" ||
+            ["button", "slider", "switch", "tab", "menuitem"].includes(
+              target.getAttribute("role") || "",
+            )),
+      );
+
+      switch (e.key) {
+        case " ":
+          if (interactiveFocus) return;
+          if (currentTrack) {
+            e.preventDefault();
+            togglePlayPause();
+          }
+          break;
+        case "k":
+        case "K":
+          if (currentTrack) {
+            e.preventDefault();
+            togglePlayPause();
+          }
+          break;
+        case "ArrowLeft":
+        case "j":
+        case "J":
+          if (e.key === "ArrowLeft" && target?.getAttribute("role") === "slider") return;
+          if (currentTrack) {
+            e.preventDefault();
+            seekTo(currentTime - 10);
+          }
+          break;
+        case "ArrowRight":
+        case "l":
+        case "L":
+          if (e.key === "ArrowRight" && target?.getAttribute("role") === "slider") return;
+          if (currentTrack) {
+            e.preventDefault();
+            seekTo(currentTime + 10);
+          }
+          break;
+        case "ArrowUp":
+          if (target?.getAttribute("role") === "slider") return;
+          if (currentTrack) {
+            e.preventDefault();
+            setVolume(library.settings.volume + 0.05);
+          }
+          break;
+        case "ArrowDown":
+          if (target?.getAttribute("role") === "slider") return;
+          if (currentTrack) {
+            e.preventDefault();
+            setVolume(library.settings.volume - 0.05);
+          }
+          break;
+        case "n":
+        case "N":
+          if (currentTrack) nextTrack();
+          break;
+        case "p":
+        case "P":
+          if (currentTrack) prevTrack();
+          break;
+        case "s":
+        case "S":
+          toggleShuffle();
+          break;
+        case "r":
+        case "R":
+          cycleRepeat();
+          break;
+        case "m":
+        case "M":
+          toggleMute();
+          break;
+        case "f":
+        case "F":
+          if (currentTrack) setPlayerExpanded(!isPlayerExpanded);
+          break;
+        case "q":
+        case "Q":
+          if (currentTrack) {
+            if (!isPlayerExpanded) {
+              setPlayerExpanded(true);
+              setQueueSheetOpen(true);
+            } else {
+              setQueueSheetOpen((v) => !v);
+            }
+          }
+          break;
+        case "/":
+          e.preventDefault();
+          if (e.shiftKey) {
+            setShortcutsOpen(!shortcutsOpen);
+          } else {
+            navigate({ name: "search" });
+          }
+          break;
+        case "?":
+          e.preventDefault();
+          setShortcutsOpen(!shortcutsOpen);
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    addToPlaylistSong,
+    closeAddToPlaylist,
+    closeConfirm,
+    closePlaylistFormModal,
+    closeTrackMenu,
+    confirmDialog,
+    currentTime,
+    currentTrack,
+    cycleRepeat,
+    equalizerModalOpen,
+    isPlayerExpanded,
+    library.settings.volume,
+    navigate,
+    nextTrack,
+    playlistFormMode,
+    prevTrack,
+    queueSheetOpen,
+    seekTo,
+    setEqualizerModalOpen,
+    setPlayerExpanded,
+    setQueueSheetOpen,
+    setShortcutsOpen,
+    setVolume,
+    shortcutsOpen,
+    toggleMute,
+    togglePlayPause,
+    toggleShuffle,
+    trackMenuSong,
+  ]);
 
   const currentNav = (() => {
     if (route.name === "home") return "home";
@@ -30,6 +251,12 @@ const AppShell: React.FC = () => {
     }
     return "";
   })();
+
+  const handleNavClick = (target: Parameters<typeof navigate>[0]) => {
+    triggerLightHaptic(10);
+    if (isPlayerExpanded) setPlayerExpanded(false);
+    navigate(target);
+  };
 
   const renderScreen = () => {
     switch (route.name) {
@@ -75,35 +302,55 @@ const AppShell: React.FC = () => {
         Skip to content
       </a>
 
-      {/* Desktop Left Navigation Rail (no sticky top bar!) */}
-      <aside className="hidden md:flex flex-col sticky top-0 h-dvh w-[84px] py-5 px-2 border-r border-[var(--dhun-border)] bg-[var(--dhun-glass-deep)] backdrop-blur-2xl z-20">
-        <nav aria-label="Primary navigation" className="flex flex-col gap-2 flex-1">
-          {[...navItems, { id: "settings", label: "Settings", icon: Settings, route: { name: "settings" } as const }].map(
-            (item) => {
-              const Icon = item.icon;
-              const active = currentNav === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => navigate(item.route)}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors ${
-                    active ? "text-[var(--dhun-accent)]" : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
+      {/* Desktop Left Navigation Rail (Home / Search / Library at top, Settings pinned at bottom) */}
+      <aside className="hidden md:flex flex-col sticky top-0 h-dvh w-[84px] py-4 px-2 border-r border-[var(--dhun-border)] bg-[var(--dhun-glass-deep)] backdrop-blur-2xl z-30">
+        <nav aria-label="Primary navigation" className="flex flex-col gap-1.5 flex-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = currentNav === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNavClick(item.route)}
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors ${
+                  active ? "text-[var(--dhun-accent)]" : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
+                }`}
+              >
+                <span
+                  className={`grid place-items-center w-[54px] h-[30px] rounded-full transition-all ${
+                    active ? "dhun-nav-pill" : "hover:bg-[var(--dhun-overlay-hover)]"
                   }`}
                 >
-                  <span
-                    className={`grid place-items-center w-[56px] h-[30px] rounded-[16px] transition-all ${
-                      active ? "dhun-nav-pill" : "hover:bg-[var(--dhun-overlay-hover)]"
-                    }`}
-                  >
-                    <Icon className="w-[18px] h-[18px]" />
-                  </span>
-                  <span>{item.label}</span>
-                </button>
-              );
-            },
-          )}
+                  <Icon className="w-[18px] h-[18px]" />
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+
+          <div className="mt-auto pt-2">
+            <button
+              type="button"
+              onClick={() => handleNavClick({ name: "settings" })}
+              aria-current={currentNav === "settings" ? "page" : undefined}
+              className={`w-full flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-semibold transition-colors ${
+                currentNav === "settings"
+                  ? "text-[var(--dhun-accent)]"
+                  : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
+              }`}
+            >
+              <span
+                className={`grid place-items-center w-[54px] h-[30px] rounded-full transition-all ${
+                  currentNav === "settings" ? "dhun-nav-pill" : "hover:bg-[var(--dhun-overlay-hover)]"
+                }`}
+              >
+                <Settings className="w-[18px] h-[18px]" />
+              </span>
+              <span>Settings</span>
+            </button>
+          </div>
         </nav>
       </aside>
 
@@ -141,14 +388,14 @@ const AppShell: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => navigate(item.route)}
+                onClick={() => handleNavClick(item.route)}
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center justify-center gap-1 flex-1 min-h-12 text-[11px] font-semibold transition-colors ${
                   active ? "text-[var(--dhun-accent)]" : "text-[var(--dhun-text-secondary)]"
                 }`}
               >
                 <span
-                  className={`grid place-items-center w-[56px] h-[30px] rounded-[16px] transition-all ${
+                  className={`grid place-items-center w-[56px] h-[30px] rounded-full transition-all ${
                     active ? "dhun-nav-pill" : ""
                   }`}
                 >

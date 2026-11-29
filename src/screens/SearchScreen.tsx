@@ -220,8 +220,12 @@ export const SearchScreen: React.FC = () => {
         )}
       </div>
 
-      {/* Frosted Filter Chips */}
-      <div className="flex flex-wrap gap-2 mt-3" role="tablist" aria-label="Search filters">
+      {/* Clean Underline Category Filter Strip */}
+      <div
+        className="flex items-center gap-1 overflow-x-auto border-b border-[var(--dhun-border)] mt-3 pb-0.5"
+        role="tablist"
+        aria-label="Search filters"
+      >
         {FILTERS.map((f) => {
           const active = kind === f.id;
           return (
@@ -231,13 +235,19 @@ export const SearchScreen: React.FC = () => {
               role="tab"
               aria-selected={active}
               onClick={() => handleKindChange(f.id)}
-              className={`min-h-9 px-4 rounded-full text-xs font-semibold transition-all ${
+              className={`relative px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                 active
-                  ? "bg-[var(--dhun-accent)] text-[var(--dhun-on-accent)] shadow-md"
-                  : "dhun-frosted-chip text-[var(--dhun-text)]"
+                  ? "text-[var(--dhun-text)]"
+                  : "text-[var(--dhun-text-secondary)] hover:text-[var(--dhun-text)]"
               }`}
             >
-              {f.label}
+              <span>{f.label}</span>
+              <span
+                aria-hidden="true"
+                className={`absolute inset-x-3 bottom-0 h-[2px] rounded-full transition-all ${
+                  active ? "bg-[var(--dhun-accent)]" : "bg-transparent"
+                }`}
+              />
             </button>
           );
         })}
