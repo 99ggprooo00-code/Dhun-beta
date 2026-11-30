@@ -1,13 +1,16 @@
 name: DHUN beta
 
-# The rolling `beta` tag is a public prerelease titled "DHUN beta". Successful
-# main builds replace it after Android/Desktop/shared verification unless a
-# newly added one-shot preserve marker selects build-only. PRs and non-main refs
-# only upload run-scoped artifacts. Changes to the root README, install guide
-# and rolling-beta notes also rebuild the user-facing release; unrelated
-# documentation stays out of the trigger. The fixed public prerelease remains
-# separate and can be requested by manual dispatch or by adding its reviewed
-# one-shot release-intent file (see scripts/release_plan.py).
+# The rolling `beta` tag is a public prerelease titled "DHUN beta". A successful
+# manual, non-build-only main dispatch replaces it after Android/Desktop/shared
+# verification. PRs and non-main refs only upload run-scoped artifacts.
+#
+# `push` is intentionally NOT a trigger (2026-11-30, release/v1.00.001-beta.1):
+# this branch carries the web client, whose release is published by
+# `web-release.yml`. Leaving a push trigger here would make a web release merge
+# also delete and republish the untouched native `beta` release from a commit
+# whose APK/MSI gates never ran on that commit. Native publication stays an
+# explicit operator action; re-add a scoped `push` trigger only with the
+# reviewed native change that needs it.
 on:
   workflow_dispatch:
     inputs:
@@ -28,30 +31,6 @@ on:
         default: false
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
-    paths:
-      - 'shared/**'
-      - 'app-android/**'
-      - 'app-desktop/**'
-      - 'gradle/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
-      - 'gradlew'
-      - 'gradlew.bat'
-      - 'scripts/**'
-      # Keep user-facing release information in sync with the rolling beta.
-      - 'README.md'
-      - 'docs/INSTALL.md'
-      - 'docs/releases/rolling-beta.md'
-      - '.github/workflows/beta-release.yml'
-      - '.github/release-intent/v1.00.002'
-      # PR #223 uses a fresh one-shot build-only intent to preserve the rolling beta.
-      - '.github/release-intent/preserve-rolling-beta-pr223'
-      # Legacy internal filename retained so the migration is not itself
-      # interpreted as a new build-only intent.
-      - '.github/release-intent/preserve-rolling-test-draft'
 
 permissions:
   contents: read
@@ -97,6 +76,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+
+      # The committed wrapper is not executable for the runner's user on a
+      # fresh checkout, and `./gradlew` then fails with exit 126 before any
+      # build starts. build-apk.yml already does this; this workflow did not.
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
       - uses: actions/setup-java@v5
         with:
@@ -298,6 +283,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+
+      # The committed wrapper is not executable for the runner's user on a
+      # fresh checkout, and `./gradlew` then fails with exit 126 before any
+      # build starts. build-apk.yml already does this; this workflow did not.
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
       - uses: actions/setup-java@v5
         with:

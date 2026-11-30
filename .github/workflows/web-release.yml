@@ -1,0 +1,202 @@
+name: Web release
+
+# Publishes the browser client (this root Vite/React app + its InnerTube
+# server) as a tagged, checksummed release. The native Android/Windows
+# installers are produced by beta-release.yml and are NOT built here.
+#
+# Chosen identity: package version `1.0.0-beta.1`  ->  tag `v1.00.001-beta.1`
+# Release title: `DHUN beta v1.00.001`. `docs/releases/v1.00.001-beta.1.md` is
+# the release body; `scripts/test_web_release_identity.py` keeps the package,
+# that notes file and this workflow in agreement.
+#
+# Reachability note: this app needs a same-origin Node server for its
+# YouTube Music InnerTube proxy (/api/ytm/*). GitHub Pages can only serve
+# static files, so the published artifact is a self-hostable bundle, and the
+# release notes say so instead of implying a hosted demo URL exists.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: Build and verify the installers without creating a GitHub release
+        type: boolean
+        required: true
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'server/**'
+      - 'server.ts'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - 'package.json'
+      - 'scripts/build_release.py'
+      - 'scripts/test_web_release_identity.py'
+      - 'docs/releases/v1.00.001-beta.1.md'
+      - '.github/workflows/web-release.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'web-release' || format('web-build-{0}', github.ref) }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify the web release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Release identity must agree everywhere
+        run: python3 -m unittest scripts.test_web_release_identity
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run lint
+
+      - name: Unit tests (server parsers + client utilities)
+        run: npm test
+
+      - name: Stage the distributable bundle
+        run: python3 scripts/build_release.py --out out
+
+      # The bundle is verified the way a downloader runs it, not the way this
+      # checkout builds it: extract into an empty directory, install only
+      # production dependencies, then serve the built client with a plain
+      # node — no vite, no tsx, no dev tooling. A self-hostable release that
+      # only runs from the source tree is not a release.
+      - name: Verify the bundle self-hosts from a clean directory
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          tar -xzf out/dhun-web-v1.00.001-beta.1.tar.gz -C "$work"
+          cd "$work/v1.00.001-beta.1"
+          # No NODE_ENV here on purpose: the bundle's own entry point must be
+          # what decides to serve dist/ instead of importing Vite.
+          npm ci --omit=dev --no-audit --no-fund
+          DHUN_PORT=3100 npm start > server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; cat server.log' EXIT
+          for attempt in $(seq 1 40); do
+            if curl -fsS "http://127.0.0.1:3100/api/ytm/health" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          health=$(curl -fsS "http://127.0.0.1:3100/api/ytm/health")
+          echo "$health"
+          echo "$health" | grep -q '"ok":true'
+          html=$(curl -fsS "http://127.0.0.1:3100/")
+          echo "$html" | grep -q '<div id="root">'
+          asset=$(echo "$html" | grep -o '/assets/index-[A-Za-z0-9_-]*\.js' | head -n 1)
+          test -n "$asset"
+          curl -fsS "http://127.0.0.1:3100$asset" >/dev/null
+          # Bad input is rejected before it is proxied upstream. `abc` is too
+          # short for a video id, so this needs no network to decide.
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3100/api/ytm/stream/abc')" = 400
+          test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3100/api/ytm/search')" = 400
+          echo "Bundle booted from a clean directory; served $asset"
+
+      - name: Write checksums and provenance
+        env:
+          BUILD_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.build_only || 'false' }}
+        run: |
+          python3 scripts/stage_artifact.py "out/dhun-web-v1.00.001-beta.1.tar.gz" \
+            --build-only "$BUILD_ONLY"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dhun-web-release
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            out/dhun-web-v1.00.001-beta.1.tar.gz
+            out/dhun-web-v1.00.001-beta.1.tar.gz.sha256
+            out/dhun-web-v1.00.001-beta.1.tar.gz.provenance.txt
+
+  publish:
+    name: Publish DHUN beta v1.00.001
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: dhun-web-release
+          path: dist
+
+      - name: Verify the build is still the tip of main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::error::Refusing to publish a superseded main commit ($GITHUB_SHA; current $latest)"
+            exit 1
+          fi
+
+      - name: Publish and verify the DHUN beta v1.00.001 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for asset in \
+            dhun-web-v1.00.001-beta.1.tar.gz \
+            dhun-web-v1.00.001-beta.1.tar.gz.sha256 \
+            dhun-web-v1.00.001-beta.1.tar.gz.provenance.txt; do
+            if [ ! -s "dist/$asset" ]; then
+              echo "::error::Required release asset is missing or empty: $asset"
+              exit 1
+            fi
+          done
+          tag=v1.00.001-beta.1
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists; a published tag is immutable. Bump the version instead."
+            exit 1
+          fi
+          gh release create "$tag" \
+            dist/dhun-web-v1.00.001-beta.1.tar.gz \
+            dist/dhun-web-v1.00.001-beta.1.tar.gz.sha256 \
+            dist/dhun-web-v1.00.001-beta.1.tar.gz.provenance.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "DHUN beta v1.00.001" \
+            --notes-file docs/releases/v1.00.001-beta.1.md \
+            --prerelease
+
+          expected_assets=$(printf '%s\n' \
+            dhun-web-v1.00.001-beta.1.tar.gz \
+            dhun-web-v1.00.001-beta.1.tar.gz.sha256 \
+            dhun-web-v1.00.001-beta.1.tar.gz.provenance.txt | jq -R . | jq -sc 'sort')
+          actual_assets=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | sort' | jq -c .)
+          if [ "$actual_assets" != "$expected_assets" ]; then
+            echo "::error::The release must contain exactly the three web-release assets"
+            echo "Expected: $expected_assets"
+            echo "Actual:   $actual_assets"
+            exit 1
+          fi
+          if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json name --jq '.name')" != "DHUN beta v1.00.001" ]; then
+            echo "::error::Unexpected release title"
+            exit 1
+          fi
+          if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq '.isPrerelease')" != "true" ]; then
+            echo "::error::DHUN beta v1.00.001 must be published as a prerelease"
+            exit 1
+          fi
+          echo "Published DHUN beta v1.00.001 at $GITHUB_SHA"

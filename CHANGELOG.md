@@ -22,6 +22,56 @@ The maintenance contract applies to every entry below: stream extraction
 rots; when it breaks, DHUN ships a patch release fast (see README and
 `.ai/RISK_REGISTER.md`).
 
+## [1.0.0-beta.1] — 2026-11-30 — DHUN beta v1.00.001 (web client)
+
+The browser client in this repository gets its first tagged release. Package
+`1.0.0-beta.1`, tag `v1.00.001-beta.1`, release name **DHUN beta v1.00.001**,
+published as a prerelease with a checksummed self-hostable bundle.
+
+### Added
+
+- **Release identity is visible in the product.** `src/utils/version.ts` holds
+  the version, and **Settings → About DHUN & Legal** now shows
+  `DHUN beta v1.00.001 · 1.0.0-beta.1`. `src/utils/version.test.ts` fails if
+  that constant drifts from `package.json`.
+- **Reproducible web release bundle.** `scripts/build_release.py` builds the
+  client, writes a `manifest.json` naming the release, and packs the client,
+  the InnerTube server and the lockfile into `dhun-web-v1.00.001-beta.1.tar.gz`
+  (no `node_modules`, no tests, no keys).
+- **Dedicated release workflow.** `.github/workflows/web-release.yml`
+  type-checks, runs the unit tests, boots the packaged server and probes
+  `/api/ytm/health` and the built assets, then publishes exactly three assets
+  (bundle, `.sha256`, `.provenance.txt`) against the releasing commit. An
+  existing tag is never rewritten.
+- **Identity gate.** `scripts/test_web_release_identity.py` keeps the package
+  version, tag, notes file, bundle name, workflow tag/title and README link in
+  agreement.
+
+### Changed
+
+- The root dev/preview servers accept proxied preview hosts
+  (`allowedHosts: true` in `vite.config.ts`). The app itself is unchanged; the
+  previous allowlist rejected any non-localhost `Host` header with HTTP 403.
+- Native publication (`beta-release.yml`) and the fast APK workflow
+  (`build-apk.yml`) no longer run on plain pushes to `main`. A web-release
+  merge would otherwise also delete and republish the untouched native `beta`
+  release from files whose APK/MSI gates never ran on that commit. Native
+  publication remains available by explicit manual dispatch; PR builds still
+  run the full Android/Windows checks. The one-shot release-intent files and
+  `scripts/release_plan.py` are unchanged and still tested.
+
+### Verified for this release
+
+- `tsc --noEmit` clean; `npm test` 27/27 (24 existing + 3 version tests);
+  `vite build` succeeds (459 kB JS / 132 kB gzipped, 67 kB CSS).
+- The published tar.gz was extracted into an empty directory, installed with
+  `npm ci --omit=dev`, and booted with `NODE_ENV=production`; `/api/ytm/health`
+  returned `{"ok":true}` and `/` served the built shell referencing its hashed
+  asset. The version string is present in the built bundle.
+- **Not verified:** audible playback or catalogue coverage from this sandbox
+  (its network blocks YouTube), and no separate hosted static demo — the
+  client needs a Node server for `/api/ytm/*`.
+
 ## [Unreleased]
 
 ### Clearer, task-specific dialogs (2026-11-07, PR #223)

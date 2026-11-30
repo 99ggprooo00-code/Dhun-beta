@@ -2,6 +2,15 @@
 
 **Public rolling prerelease — experimental, not stable or store-ready.** The `beta` tag always points to the newest successfully verified beta. A new beta replaces the previous rolling beta; fixed releases such as [`v1.00.002`](https://github.com/99ggprooo00-code/DHUN/releases/tag/v1.00.002) are not changed.
 
+## Release channel note (2026-11-30)
+
+This page is the notes body of the **native** rolling `beta` release (Android
+APK + Windows MSI). Its publication is now an explicit manual dispatch of
+`beta-release.yml` with `build_only: false`; a push to `main` no longer replaces
+it. The browser client publishes separately as
+[DHUN beta v1.00.001](https://github.com/99ggprooo00-code/Dhun-beta/releases/tag/v1.00.001-beta.1).
+See [release policy §5a](RELEASE-POLICY.md#5a-web-client-release-channel-2026-11-30).
+
 ## Highlights
 
 - Clearer, more consistent popups and confirmations, with task-specific actions for playlist management, lyrics matching, region selection and playback recovery.

@@ -54,8 +54,9 @@ class WorkflowBetaVersionTest(unittest.TestCase):
             self.assertIn('-PdhunBetaVersionName=$BETA_VERSION_NAME', block)
             self.assertIn('-PdhunBetaVersionCode=$BETA_VERSION_CODE', block)
             self.assertIn('if [ "$DHUN_RELEASE_CHANNEL" = beta ]; then', block)
-        self.assertIn("      - 'scripts/**'", workflow)
-        self.assertIn("      - '.github/workflows/beta-release.yml'", workflow)
+        # The `push` path trigger list (which used to include these) was
+        # removed on 2026-11-30; the offset that keeps MSI versions increasing
+        # must survive regardless of how the workflow is started.
         self.assertIn("DHUN_BETA_RUN_OFFSET: '867'", workflow)
         root = Path(__file__).resolve().parents[1]
         self.assertIn("beta_version(effective_run_number(args.run_number)", (root / "scripts/beta_version.py").read_text())

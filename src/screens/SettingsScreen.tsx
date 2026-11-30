@@ -20,6 +20,7 @@ import type {
   VisualizerSensitivity,
 } from "../types/dhun";
 import { triggerLightHaptic } from "../utils/haptics";
+import { DHUN_DISPLAY_VERSION, DHUN_VERSION } from "../utils/version";
 import { EqualizerPanel } from "../components/EqualizerPanel";
 
 const THEME_OPTIONS: Array<{ id: ThemeMode; label: string }> = [
@@ -601,8 +602,14 @@ export const SettingsScreen: React.FC = () => {
       {/* About & Legal */}
       <section className="dhun-glass-dialog p-5 rounded-[24px]">
         <h2 className="text-base font-semibold mb-2">About DHUN & Legal</h2>
-        <p className="text-xs text-[var(--dhun-text-secondary)] mb-3">
+        <p className="text-xs text-[var(--dhun-text-secondary)] mb-1">
           Primary source: YouTube Music (InnerTube) + LRCLIB synced lyrics
+        </p>
+        <p
+          className="text-xs font-mono text-[var(--dhun-text-tertiary)] mb-3"
+          data-testid="dhun-version"
+        >
+          {DHUN_DISPLAY_VERSION} · {DHUN_VERSION}
         </p>
 
         <div className="flex flex-col divide-y divide-[var(--dhun-border)]">

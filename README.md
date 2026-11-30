@@ -4,6 +4,34 @@
 
 A separate experimental browser client uses JioSaavn through community-run wrappers. It has a different feature set from the native apps; live catalogue and audible playback remain unverified. See the [browser guide](docs/web-player/USER-GUIDE.md).
 
+## DHUN beta v1.00.001 — the web client in this repository
+
+[![DHUN beta v1.00.001](https://img.shields.io/badge/release-DHUN%20beta%20v1.00.001-bb86fc)](https://github.com/99ggprooo00-code/Dhun-beta/releases/tag/v1.00.001-beta.1)
+
+The React + TypeScript player in `src/` is **DHUN beta v1.00.001**
+(`1.0.0-beta.1`, tag [`v1.00.001-beta.1`](https://github.com/99ggprooo00-code/Dhun-beta/releases/tag/v1.00.001-beta.1)).
+It is a dark-first glass UI client with YouTube Music search and browse,
+synced lyrics, a 10-band equalizer, an endless radio queue and a local-first
+library, served by DHUN's own InnerTube proxy.
+
+Run it from source:
+
+```sh
+npm ci
+npm run dev        # http://localhost:3000
+```
+
+Run it from the release bundle: download
+`dhun-web-v1.00.001-beta.1.tar.gz` from the
+[release page](https://github.com/99ggprooo00-code/Dhun-beta/releases/tag/v1.00.001-beta.1),
+then `npm ci --omit=dev && npm start`. Node 22 or newer; the operator guide
+is [docs/releases/RELEASING-THE-WEB-CLIENT.md](docs/releases/RELEASING-THE-WEB-CLIENT.md).
+
+This client needs a Node process for `/api/ytm/*`; it cannot be hosted as
+static files alone. The build is the whole app, not a demo: the version is
+shown under **Settings → About DHUN & Legal**. Read the
+[release notes](docs/releases/v1.00.001-beta.1.md) before installing.
+
 [Download DHUN beta](https://github.com/99ggprooo00-code/DHUN/releases/tag/beta) · [Install guide](docs/INSTALL.md) · [Beta release notes](docs/releases/rolling-beta.md)
 
 > **Experimental prerelease:** DHUN beta is not stable, store-ready or fully accepted on user hardware. YouTube changes can interrupt playback. The Android APK uses a public test key; the Windows MSI is unsigned. Back up data before uninstalling.
