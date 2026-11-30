@@ -85,6 +85,12 @@ class WebReleaseIdentityTest(unittest.TestCase):
         for excluded in ("node_modules", "*.test.ts", "*.p12"):
             self.assertIn(excluded, self.builder)
 
+    def test_manual_dispatch_can_publish(self) -> None:
+        # Recreating the tag at a newer commit (or attaching native installers)
+        # is driven by a dispatch, so publish must not be push-only.
+        self.assertIn("github.event_name == 'push'", self.workflow)
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.build_only == false", self.workflow)
+
     def test_workflow_verifies_the_bundle_not_the_checkout(self) -> None:
         # A release check that boots the source tree proves nothing about the
         # artifact; it must extract the archive and install --omit=dev.

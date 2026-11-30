@@ -127,7 +127,10 @@ jobs:
 
   publish:
     name: Publish DHUN beta v1.00.001
-    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+    # Both entry points must be able to publish: a push that changes the app,
+    # and a manual dispatch with build_only=false (needed when the tag has to be
+    # recreated at a newer commit, or when native installers are attached).
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_only == false)) }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
