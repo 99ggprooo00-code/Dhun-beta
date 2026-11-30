@@ -311,8 +311,8 @@ class PolicyTextIsHonest(unittest.TestCase):
         """The brief asks for bug and feature links; prose alone is not a link."""
         support = norm(self.pages["support"].markdown)
         for target in (
-            "https://github.com/99ggprooo00-code/DHUN/issues/new",
-            "https://github.com/99ggprooo00-code/DHUN/issues",
+            "https://github.com/99ggprooo00-code/Dhun-beta/issues/new",
+            "https://github.com/99ggprooo00-code/Dhun-beta/issues",
         ):
             self.assertIn(target, support, f"the support page must link {target}")
         self.assertIn("Report a bug", support)
@@ -323,7 +323,7 @@ class PolicyTextIsHonest(unittest.TestCase):
 
     def test_the_security_page_names_its_interim_channel_as_a_link(self) -> None:
         page = norm(self.pages["security-reporting"].markdown)
-        self.assertIn("https://github.com/99ggprooo00-code/DHUN/issues/new", page)
+        self.assertIn("https://github.com/99ggprooo00-code/Dhun-beta/issues/new", page)
         self.assertIn("Security contact request", page)
 
     def test_the_security_page_reproduces_the_real_policy(self) -> None:

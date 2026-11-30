@@ -12,8 +12,10 @@ WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/beta-release
 class BuildWorkflowTest(unittest.TestCase):
     def setUp(self):
         self.text = WORKFLOW.read_text()
-        self.publish_beta = self.text.split("\n  publish_beta:\n", 1)[1].split("\n  publish:\n", 1)[0]
-        self.publish = self.text.split("\n  publish:\n", 1)[1].split("\n  msi_evidence:\n", 1)[0]
+        # 2026-11-30: the fixed public v1.00.002 job was replaced by
+        # publish_native, which publishes this repository's own installers.
+        self.publish_beta = self.text.split("\n  publish_beta:\n", 1)[1].split("\n  publish_native:\n", 1)[0]
+        self.publish = self.text.split("\n  publish_native:\n", 1)[1].split("\n  msi_evidence:\n", 1)[0]
 
     def test_typed_manual_input_defaults_to_build_only(self):
         inputs = self.text.split("  workflow_dispatch:\n", 1)[1].split("  pull_request:\n", 1)[0]
@@ -21,21 +23,20 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertIn("        type: boolean", inputs)
         self.assertIn("        default: true", inputs)
 
-    def test_publish_requires_public_plan_and_green_package_jobs(self):
+    def test_publish_requires_green_package_jobs_and_stays_manual(self):
         # ReleasePlanTest exercises the real git-history channel decision. The
-        # workflow must consume it both when building and when publishing.
+        # native publication must consume it, stay main-only, and require a
+        # deliberate dispatch: no push, no PR, no build-only run.
         self.assertIn("needs: [release_plan, apk, msi]", self.publish)
         self.assertIn("github.ref == 'refs/heads/main'", self.publish)
-        self.assertIn("needs.release_plan.outputs.channel == 'public'", self.publish)
-        self.assertIn("needs.release_plan.outputs.build_only == 'false'", self.publish)
-        self.assertIn("github.event_name == 'push'", self.publish)
-        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.build_only == false", self.publish)
-        self.assertIn("if: ${{ github.event_name == 'workflow_dispatch' && inputs.purge_legacy_dev_releases }}", self.publish)
+        self.assertIn("github.event_name == 'workflow_dispatch'", self.publish)
+        self.assertIn("inputs.build_only == false", self.publish)
+        self.assertIn("inputs.publish_native_release == true", self.publish)
+        self.assertNotIn("github.event_name == 'push'", self.publish)
         self.assertIn("fetch-depth: 2", self.text)
         self.assertIn("python scripts/release_plan.py", self.text)
-        # Native publication is dispatch-only since 2026-11-30, so the intent
-        # path is no longer a push trigger; release_plan.py still recognises it
-        # and scripts/test_release_plan.py covers that decision.
+        # The v1.00.002 intent path is no longer a push trigger; release_plan.py
+        # still recognises it and scripts/test_release_plan.py covers that.
         release_plan = (WORKFLOW.parents[2] / "scripts/release_plan.py").read_text()
         self.assertIn('INTENT = ".github/release-intent/v1.00.002"', release_plan)
 
@@ -49,8 +50,7 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertTrue((repository / marker).is_file())
         release_plan = (repository / "scripts/release_plan.py").read_text()
         self.assertIn(f'PRESERVE_BETA = "{marker}"', release_plan)
-        self.assertIn("needs.release_plan.outputs.build_only == 'false'", self.publish_beta)
-        self.assertIn("needs.release_plan.outputs.build_only == 'false'", self.publish)
+        self.assertIn("inputs.build_only == false", self.publish)
 
     def test_release_facing_docs_trigger_beta_without_broad_docs_triggers(self):
         # `push` was removed on 2026-11-30 so a web release merge cannot also
@@ -70,7 +70,10 @@ class BuildWorkflowTest(unittest.TestCase):
         }
         assets = set(re.findall(r"/releases/download/beta/([^/)]+)", notes))
         self.assertEqual(expected_assets, assets)
-        paths = re.findall(r"github\.com/99ggprooo00-code/DHUN/blob/main/([^)]*)", notes)
+        # This repository is independent: the rolling notes must link their own
+        # repository's documents, and must not send readers to another project.
+        self.assertNotIn("99ggprooo00-code/DHUN", notes)
+        paths = re.findall(r"github\.com/99ggprooo00-code/Dhun-beta/blob/main/([^)]*)", notes)
         self.assertGreater(len(paths), 3)
         for path in paths:
             with self.subTest(path=path):
@@ -81,12 +84,12 @@ class BuildWorkflowTest(unittest.TestCase):
         # operator dispatch. What must stay true: main-only, green package
         # jobs, beta channel, build_only=false, and the four-installer release.
         self.assertIn("  pull_request:\n    branches: [main]", self.text)
-        self.assertIn("github.event_name == 'push'", self.publish_beta)
-        self.assertIn("github.ref == 'refs/heads/main'", self.publish_beta)
-        self.assertIn("needs: [release_plan, apk, msi]", self.publish_beta)
-        self.assertIn("needs.release_plan.outputs.channel == 'beta'", self.publish_beta)
-        self.assertIn("needs.release_plan.outputs.build_only == 'false'", self.publish_beta)
-        self.assertIn("gh release create beta", self.publish_beta)
+        # The rolling `beta` release is now moved by publish_native, not by the
+        # disabled publish_beta job, and only from a deliberate dispatch.
+        self.assertIn("gh release create beta", self.publish)
+        self.assertIn("gh release upload beta", self.publish)
+        self.assertIn("--title \"DHUN beta\"", self.publish)
+        self.assertIn("inputs.publish_native_release == true", self.publish)
         self.assertNotIn("Stage, verify and publish the fixed v1.00.002", self.publish_beta)
         # Only a newly added marker can select public on a main push.
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.build_only == false", self.publish)
@@ -136,10 +139,11 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertIn('"beta" -> "DHUN - multi-source music client (beta build)"', desktop)
         self.assertNotIn("(test build)", desktop)
 
-    def test_automatic_beta_release_guard_is_main_push_only(self):
-        self.assertIn("github.ref == 'refs/heads/main'", self.publish_beta)
-        self.assertIn("github.event_name == 'push'", self.publish_beta)
-        self.assertIn("needs.release_plan.outputs.channel == 'beta'", self.publish_beta)
+    def test_rolling_beta_job_is_disabled_in_favour_of_the_native_publication(self):
+        # Two jobs moving the `beta` tag in one dispatch would race. The rolling
+        # tag is now moved by publish_native after the fixed release is verified.
+        self.assertIn("if: ${{ false }}", self.publish_beta)
+        self.assertIn("Point the rolling beta tag at the same verified bytes", self.publish)
 
     def test_installer_is_a_pull_request_check_before_merge(self):
         self.assertIn("  pull_request:\n    branches: [main]", self.text)
@@ -221,60 +225,52 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertNotIn("gh release edit beta", self.publish_beta)
         self.assertLess(self.publish_beta.index(".isDraft')\" != \"false\""), self.publish_beta.index("gh release delete test"))
 
-    def test_legacy_release_purge_is_an_explicit_opt_in(self):
-        # The legacy dev releases are irreversible to delete. They may be removed
-        # only when the maintainer ticks a typed, default-off input on a manual
-        # public release. Automatic rolling-beta updates never purge legacy tags.
+    def test_legacy_release_purge_remains_a_typed_default_off_input(self):
+        # The legacy dev releases are irreversible to delete. The input stays
+        # typed and default-off; no automatic path (and no remaining publish
+        # job) deletes them.
         inputs = self.text.split("  workflow_dispatch:\n", 1)[1].split("  pull_request:\n", 1)[0]
         self.assertIn("      purge_legacy_dev_releases:", inputs)
         block = inputs.split("      purge_legacy_dev_releases:", 1)[1]
         self.assertIn("        type: boolean", block)
         self.assertIn("        default: false", block)
-        purge = self.publish.split("      - name: Delete legacy dev releases", 1)[1].split("\n      - name:", 1)[0]
-        self.assertIn("if: ${{ github.event_name == 'workflow_dispatch' && inputs.purge_legacy_dev_releases }}", purge)
-        for tag in ("dev-v0.1.0", "dev-v0.1.1", "dev"):
-            self.assertIn(f"gh release delete {tag} --yes --cleanup-tag", purge)
-        self.assertIn("git push origin :refs/tags/dev", purge)
-        self.assertNotIn("gh release delete beta", self.publish)
-        self.assertIn('gh release delete beta --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag', self.publish_beta)
-        for tag in ("dev-v0.1.0", "dev-v0.1.1", "dev"):
-            self.assertNotIn(f"gh release delete {tag} ", self.publish_beta)
+        for tag in ("dev-v0.1.0", "dev-v0.1.1"):
+            self.assertNotIn(f"gh release delete {tag}", self.publish)
 
-    @unittest.skipUnless(shutil.which("jq"), "jq is available on the Ubuntu release runner")
     def test_draft_asset_comparison_normalizes_json_presentation(self):
         # GitHub CLI --jq prints compact JSON while jq -s prints multi-line
         # JSON. The old byte-for-byte comparison falsely rejected a complete
         # twelve-asset draft. Normalize both before comparing.
         self.assertIn("| jq -R . | jq -sc 'sort')", self.publish)
-        self.assertIn("--jq '[.assets[] | select(.size > 0) | .name] | sort' | jq -c .)", self.publish)
+        self.assertIn("--json assets --jq '[.assets[]|select(.size>0)|.name]|sort' | jq -c .)", self.publish)
         names = "z.apk\na.apk\n"
         quoted = subprocess.check_output(["jq", "-R", "."], input=names.encode())
         expected = subprocess.check_output(["jq", "-sc", "sort"], input=quoted).decode().strip()
         actual = subprocess.check_output(["jq", "-c", "."], input=b'["a.apk","z.apk"]').decode().strip()
         self.assertEqual(expected, actual)
 
-    def test_fixed_version_is_created_once_as_public_prerelease(self):
-        self.assertIn("Stage, verify and publish the fixed v1.00.002 prerelease once", self.publish)
-        self.assertIn("python scripts/stage_versioned_release.py", self.publish)
-        self.assertIn("--notes-file docs/releases/v1.00.002.md", self.publish)
+    def test_native_release_is_created_once_as_prerelease_with_checksums(self):
+        # v1.00.001-beta.1 is this repository's own release: four installers,
+        # each with a .sha256 and .provenance.txt, published as a prerelease
+        # against the verified commit, and never rewritten.
+        self.assertIn("tag=v1.00.001-beta.1", self.publish)
+        self.assertIn("--notes-file docs/releases/v1.00.001-beta.1.md", self.publish)
         for asset in (
-            "dhun-v1.00.002.apk",
-            "dhun-v1.00.002-arm64-v8a.apk",
-            "dhun-v1.00.002-armeabi-v7a.apk",
-            "dhun-v1.00.002.msi",
+            "dhun-beta.apk",
+            "dhun-beta-arm64-v8a.apk",
+            "dhun-beta-armeabi-v7a.apk",
+            "dhun-beta.msi",
         ):
-            self.assertIn(f"dist/$version/{asset}", self.publish)
-            self.assertIn(f"dist/$version/{asset}.sha256", self.publish)
-        self.assertIn("--draft --prerelease", self.publish)
-        self.assertIn('gh release edit "$version" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease', self.publish)
-        self.assertIn('actual_assets=$(gh release view', self.publish)
-        self.assertIn('if [ "$actual_assets" != "$expected_assets" ]; then', self.publish)
-        self.assertIn('python scripts/check_android_identity.py "$aapt" out \'1.00.002\' 7', self.text)
-        self.assertIn(".isDraft')\" != \"false\"", self.publish)
-        self.assertIn(".isPrerelease')\" != \"true\"", self.publish)
-        self.assertIn("already exists at $existing_target; leaving its assets and tag unchanged", self.publish)
-        self.assertIn("already exists but is still a draft; refusing to silently skip it", self.publish)
-        self.assertIn("already exists but is not marked as a prerelease", self.publish)
+            self.assertIn(f"dist/{asset}", self.publish)
+        self.assertIn("sourceSha=$GITHUB_SHA", self.publish)
+        self.assertIn("--prerelease", self.publish)
+        self.assertIn("--target \"$GITHUB_SHA\"", self.publish)
+        # The web release publishes this same tag, so the native job adds its
+        # installers only when the existing release targets the same commit.
+        self.assertIn('if gh release view "$tag"', self.publish)
+        self.assertIn('gh release upload "$tag"', self.publish)
+        self.assertIn("refusing to attach these installers to an older build", self.publish)
+        self.assertIn('--clobber', self.publish)
 
     def test_unreadable_baseline_skips_the_install_over_check_instead_of_wedging(self):
         smoke = (WORKFLOW.parents[2] / "scripts/check_msi_upgrade.ps1").read_text()
@@ -337,9 +333,11 @@ class BuildWorkflowTest(unittest.TestCase):
         # Release-facing assets: no .json may be uploaded by the publish job.
         # (The published v1.00.001 .build-info.json files are historical and untouched.)
         self.assertNotIn(".json", self.publish)
-        self.assertIn("dist/$version/dhun-v1.00.002.msi.provenance.txt", self.publish)
-        create_beta = self.publish_beta.split("gh release create beta", 1)[1].split("--target", 1)[0]
+        self.assertIn("dhun-beta.msi.provenance.txt", self.publish)
+        # The rolling release carries exactly the four installers: no sidecars.
+        create_beta = self.publish.split("gh release create beta", 1)[1].split("--target", 1)[0]
         self.assertNotIn(".provenance.txt", create_beta)
+        self.assertNotIn(".sha256", create_beta)
         for line in self.text.splitlines():
             if "upload" in line or "gh release create" in line:
                 self.assertNotIn(".json", line)
@@ -365,7 +363,11 @@ class BuildWorkflowTest(unittest.TestCase):
 
     def test_install_over_is_required_for_main_and_a_skip_is_not_green_there(self):
         msi = self.text.split("\n  msi:\n", 1)[1].split("\n  aab:\n", 1)[0]
-        self.assertIn("REQUIRE_INSTALL_OVER: ${{ github.ref == 'refs/heads/main' && 'true' || 'false' }}", msi)
+        # Still required on main, except on the first publication, which has no
+        # earlier beta in this repository to upgrade over.
+        self.assertIn("github.ref == 'refs/heads/main'", msi)
+        self.assertIn("inputs.publish_native_release != true", msi)
+        self.assertIn("'true' || 'false' }}", msi)
         self.assertIn("-RequireInstallOver:$require", msi)
         smoke = (WORKFLOW.parents[2] / "scripts/check_msi_upgrade.ps1").read_text()
         self.assertIn("[switch]$RequireInstallOver", smoke)

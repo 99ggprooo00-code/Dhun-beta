@@ -64,7 +64,9 @@ class WorkflowBetaVersionTest(unittest.TestCase):
         self.assertEqual(2, workflow.count('--apksigner "$apksigner"'))
         self.assertIn('--title "DHUN beta"', workflow)
         self.assertIn('--target "$GITHUB_SHA"', workflow)
-        self.assertIn('--title "DHUN v1.00.002 — public pre-release"', workflow)
+        # The v1.00.002 fixed-public path is no longer published by this
+        # repository; its Android identity check stays only as dead-code safety.
+        self.assertIn('--title "DHUN beta v1.00.001"', workflow)
 
     def test_fast_apk_workflow_uses_the_same_beta_identity(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/build-apk.yml").read_text()

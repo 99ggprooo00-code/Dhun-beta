@@ -80,6 +80,6 @@ will succeed on your network. Health-check results are dated observations in the
 repository, not a live verdict embedded in this offline page. **[source]**
 
 Current direction and provider evidence:
-[Product requirements](https://github.com/99ggprooo00-code/DHUN/blob/main/docs/PRD.md),
-[capability matrix](https://github.com/99ggprooo00-code/DHUN/blob/main/docs/research/05-source-capability-matrix.md)
-and [ADR-010](https://github.com/99ggprooo00-code/DHUN/blob/main/docs/decisions/ADR-010-multi-source-provider-direction.md).
+[Product requirements](https://github.com/99ggprooo00-code/Dhun-beta/blob/main/docs/PRD.md),
+[capability matrix](https://github.com/99ggprooo00-code/Dhun-beta/blob/main/docs/research/05-source-capability-matrix.md)
+and [ADR-010](https://github.com/99ggprooo00-code/Dhun-beta/blob/main/docs/decisions/ADR-010-multi-source-provider-direction.md).

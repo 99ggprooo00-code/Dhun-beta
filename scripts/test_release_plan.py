@@ -20,7 +20,9 @@ class ReleasePlanTest(unittest.TestCase):
     def test_dispatch_and_nonmain_can_never_become_public_accidentally(self):
         repository = Path(".")
         sha = "unused"
-        self.assertEqual(("public", "false"), plan("workflow_dispatch", MAIN, "false", sha, repository))
+        # A manual publish build is a beta publication, never the fixed public
+        # identity (see the comment in release_plan.plan).
+        self.assertEqual(("beta", "false"), plan("workflow_dispatch", MAIN, "false", sha, repository))
         self.assertEqual(("beta", "true"), plan("workflow_dispatch", MAIN, "true", sha, repository))
         self.assertEqual(("beta", "true"), plan("workflow_dispatch", "refs/heads/arena/a18537b2-dhun", "false", sha, repository))
         self.assertEqual(("beta", "true"), plan("pull_request", MAIN, "false", sha, repository))

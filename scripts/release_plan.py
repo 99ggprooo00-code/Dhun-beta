@@ -39,8 +39,14 @@ def plan(event: str, ref: str, manual_build_only: str, sha: str, repository: Pat
     if event == "workflow_dispatch":
         if manual_build_only not in ("true", "false"):
             raise ValueError("A manual build must explicitly supply the typed build_only input")
-        public = ref == MAIN and manual_build_only == "false"
-        return ("public", "false") if public else ("beta", "true")
+        # A manual publish build is a BETA publication. `public` is reserved for
+        # the fixed v1.00.002 identity, and nothing in this repository publishes
+        # that: stamping the beta APK 1.00.002 while v1.00.001-beta.1 is the
+        # release would mislabel both. Manual dispatch only chooses whether the
+        # build may publish (build_only=false) or stops at artifacts.
+        if ref == MAIN and manual_build_only == "false":
+            return ("beta", "false")
+        return ("beta", "true")
     if event == "push" and ref == MAIN:
         public = newly_added_intent(repository, sha)
         preserve = newly_added_file(repository, sha, PRESERVE_BETA)
