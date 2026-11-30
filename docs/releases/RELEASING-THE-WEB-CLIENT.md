@@ -11,7 +11,7 @@ Policy lives in [`RELEASE-POLICY.md` §5a](RELEASE-POLICY.md#5a-web-client-relea
 | Tag | `v1.00.001-beta.1` |
 | Release title | `DHUN beta v1.00.001` |
 | Notes | [`v1.00.001-beta.1.md`](v1.00.001-beta.1.md) |
-| Assets | `dhun-web-v1.00.001-beta.1.tar.gz`, `…tar.gz.sha256`, `…tar.gz.provenance.txt` |
+| Assets | Web: `dhun-web-v1.00.001-beta.1.tar.gz` + `.sha256` + `.provenance.txt`. Native (added by `beta-release.yml`): `dhun-beta.apk`, `dhun-beta-arm64-v8a.apk`, `dhun-beta-armeabi-v7a.apk`, `dhun-beta.msi`, each with a `.sha256` and `.provenance.txt`. |
 | Workflow | [`.github/workflows/web-release.yml`](../../.github/workflows/web-release.yml) |
 | Gate | `python3 -m unittest scripts.test_web_release_identity` |
 
@@ -60,7 +60,32 @@ from a source checkout fails the release job instead of shipping.
    overwrite an existing one, so a published beta is immutable and a fix is a
    new version.
 
-## Native apps are separate
+## Publishing the native installers (this repository)
+
+The Android and Windows apps are built by `beta-release.yml` and published by
+**this** repository. Nothing is downloaded from, or linked to, another project.
+
+1. Actions → **DHUN beta** → Run workflow, on `main`, with
+   `build_only: false` and `publish_native_release: true`.
+2. `apk` and `msi` build and verify; `publish_native` refuses a superseded
+   commit, then attaches the four installers plus checksums/provenance to
+   `v1.00.001-beta.1` (creating the release if the web release has not), and
+   finally creates or updates the rolling `beta` release with the same bytes.
+3. The install-over check is required on `main` whenever an earlier beta exists;
+   on the first publication here there is no baseline, so it reports SKIPPED
+   rather than failing the release that would have created one.
+
+Two constraints worth knowing:
+
+- **One identity per tag.** `publish_native` will only add installers to
+  `v1.00.001-beta.1` when that release already targets the same commit. To
+  build native apps again, get those installers onto the same release page
+  (uploaded from this workflow), not a new tag.
+- **Labels.** A manual publish dispatch resolves to the `beta` channel, so the
+  APK carries a `1.00.<run>-beta.<attempt>` version. The fixed `1.00.002`
+  public identity is not published by this repository.
+
+## Native apps are not built by the web workflow
 
 `beta-release.yml` (Android APK + Windows MSI, titled "DHUN beta") and the
 fixed `v1.00.002` prerelease belong to the native apps in `app-android/` and

@@ -195,7 +195,7 @@ permissions/retention and browser/hardware verification remain open.
 
 DHUN is free software under the GNU General Public License v3.0. The repository licence and existing
 per-file/package notices govern; this page does not change that grant.
-[Read the source and licence](https://github.com/99ggprooo00-code/DHUN).
+[Read the source and licence](https://github.com/99ggprooo00-code/Dhun-beta).
 **[source]**
 
 Product direction is multi-source: YouTube / YouTube Music first; Spotify
@@ -255,7 +255,7 @@ No legal adoption is implied by an update date. **[source] [maintainer]**
     title: "Licences",
     markdown: `## DHUN software
 
-GNU General Public License v3.0. [LICENSE](https://github.com/99ggprooo00-code/DHUN/blob/main/LICENSE)
+GNU General Public License v3.0. [LICENSE](https://github.com/99ggprooo00-code/Dhun-beta/blob/main/LICENSE)
 and existing per-file/package notices govern; this page makes no new grant.
 Bundled licence texts live under \`LICENSES/\` in the repository. The GPL covers
 software, not music, artwork, lyrics, streams, APIs or trademarks. **[source] [legal]**
@@ -292,9 +292,9 @@ build/test tooling, not client runtime dependencies. **[source]**
 
 ## Report a problem
 
-- [Report a bug](https://github.com/99ggprooo00-code/DHUN/issues/new).
-- [Browse issues](https://github.com/99ggprooo00-code/DHUN/issues).
-- [Read source](https://github.com/99ggprooo00-code/DHUN).
+- [Report a bug](https://github.com/99ggprooo00-code/Dhun-beta/issues/new).
+- [Browse issues](https://github.com/99ggprooo00-code/Dhun-beta/issues).
+- [Read source](https://github.com/99ggprooo00-code/Dhun-beta).
 
 Include build version from Settings/About, provider/source badge, browser/OS,
 steps and exact visible error. Wrapper access failures, missing audio and

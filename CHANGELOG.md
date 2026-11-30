@@ -74,6 +74,34 @@ published as a prerelease with a checksummed self-hostable bundle.
 
 ## [Unreleased]
 
+### This repository ships its own installers (2026-11-30)
+
+Following review of v1.00.001-beta.1: the release offered only a web bundle and
+its download, install, issue and website links pointed at a **different**
+repository's release page. This repository is independent, so that was wrong.
+
+- **Native installers are published here.** `beta-release.yml` gained a
+  `publish_native` job: on a manual dispatch with `build_only: false` and
+  `publish_native_release: true`, it attaches `dhun-beta.apk`,
+  `dhun-beta-arm64-v8a.apk`, `dhun-beta-armeabi-v7a.apk` and `dhun-beta.msi`
+  (each with `.sha256` and `.provenance.txt`) to `v1.00.001-beta.1`, then
+  creates or refreshes the rolling `beta` release with the same bytes. It
+  refuses a superseded commit, and will not attach installers to a tag that
+  targets an older build.
+- **First-publication unblocking.** The MSI install-over check is still required
+  on `main` once a beta exists, but a publication run that is *creating* the
+  baseline now reports SKIPPED instead of failing itself over a baseline another
+  project's repository held.
+- **Channel correctness.** A manual publish dispatch previously resolved to the
+  `public` channel, which would have stamped the APK `1.00.002` while publishing
+  it as v1.00.001. It now resolves to `beta`. The obsolete fixed-`1.00.002`
+  publication job was removed from this repository; the Gradle identity is
+  untouched.
+- **No cross-repo links remain** in the README, install guide, release notes,
+  rolling-beta notes, legal/support pages, the shipped browser client's legal
+  bundle, or `package.json`'s `repository`. The README no longer advertises a
+  GitHub Pages site that belongs to another project.
+
 ### Clearer, task-specific dialogs (2026-11-07, PR #223)
 
 - Reworked shared popups and confirmations with clearer contrast and action hierarchy for playlist management, lyrics matching, region selection and playback recovery.

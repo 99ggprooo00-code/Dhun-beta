@@ -32,21 +32,29 @@ static files alone. The build is the whole app, not a demo: the version is
 shown under **Settings → About DHUN & Legal**. Read the
 [release notes](docs/releases/v1.00.001-beta.1.md) before installing.
 
-[Download DHUN beta](https://github.com/99ggprooo00-code/DHUN/releases/tag/beta) · [Install guide](docs/INSTALL.md) · [Beta release notes](docs/releases/rolling-beta.md)
+[Download DHUN beta v1.00.001](https://github.com/99ggprooo00-code/Dhun-beta/releases/tag/v1.00.001-beta.1) · [Install guide](docs/INSTALL.md) · [Release notes](docs/releases/v1.00.001-beta.1.md)
 
 > **Experimental prerelease:** DHUN beta is not stable, store-ready or fully accepted on user hardware. YouTube changes can interrupt playback. The Android APK uses a public test key; the Windows MSI is unsigned. Back up data before uninstalling.
 
 ## Download and install
 
-The public rolling beta provides four files:
+Everything is published by **this repository**. No download, note or support link
+points at another project.
 
-- Android 7.0+ (API 24): [universal APK](https://github.com/99ggprooo00-code/DHUN/releases/download/beta/dhun-beta.apk) is recommended for most devices.
-- Optional Android splits: [64-bit ARM](https://github.com/99ggprooo00-code/DHUN/releases/download/beta/dhun-beta-arm64-v8a.apk) · [32-bit ARM](https://github.com/99ggprooo00-code/DHUN/releases/download/beta/dhun-beta-armeabi-v7a.apk).
-- Windows: [per-user MSI](https://github.com/99ggprooo00-code/DHUN/releases/download/beta/dhun-beta.msi). Windows may show a SmartScreen warning; install VLC separately for desktop audio.
+| Platform | File | Notes |
+|---|---|---|
+| Android 7.0+ (API 24) | `dhun-beta.apk` | Universal APK, 91 MB. Use this unless you know you need a split. |
+| Android, 64-bit ARM | `dhun-beta-arm64-v8a.apk` | Optional split of the same build. |
+| Android, 32-bit ARM | `dhun-beta-armeabi-v7a.apk` | Optional split of the same build. |
+| Windows | `dhun-beta.msi` | Per-user installer, 126 MB, unsigned. Install VLC separately for desktop audio. |
+| Web client (self-hosted) | `dhun-web-v1.00.001-beta.1.tar.gz` | Node 22 server + built client. See [how to run it](#dhun-beta-v100001--the-web-client-in-this-repository). |
 
-On Android, open the APK and allow your browser or file manager to install apps when prompted. On Windows, run the MSI. To update, install the new beta over the old one—do not uninstall or clear app data. Android uninstall removes app-private library data and downloads. The beta has no separate `.sha256` sidecars; GitHub records SHA-256 digests in release-asset metadata, while detailed checksum and provenance records stay in the build workflow.
+On Android, open the APK and allow your browser or file manager to install apps when prompted. On Windows, run the MSI. To update, install the new beta over the old one—do not uninstall or clear app data. Android uninstall removes app-private library data and downloads.
 
-The separate fixed [v1.00.002 prerelease](https://github.com/99ggprooo00-code/DHUN/releases/tag/v1.00.002) is not changed by beta updates. See the install guide for its checksum instructions and full upgrade/data warnings.
+Each installer has a `.sha256` sidecar and a `.provenance.txt` record naming the
+source commit and workflow run. GitHub also records a SHA-256 digest for every
+asset, so you can verify a download either way — see
+[Verifying a download](docs/INSTALL.md#verifying-a-download).
 
 ## What you can do
 
@@ -65,10 +73,13 @@ DHUN has no DHUN-hosted account or cloud library. Library data is stored locally
 
 ## Help and project information
 
-- [Report a bug or request a feature](https://github.com/99ggprooo00-code/DHUN/issues/new/choose) · [Security reporting](SECURITY.md)
+- [Report a bug or request a feature](https://github.com/99ggprooo00-code/Dhun-beta/issues/new/choose) · [Security reporting](SECURITY.md)
 - [Changelog](CHANGELOG.md) · [Release policy](docs/releases/RELEASE-POLICY.md) · [Product direction](docs/PRD.md)
 - [GPL-3.0 license](LICENSE) · [Third-party notices](THIRD_PARTY.md) · [Open-source license details](legal/open-source-licenses.md)
 
 ## Website
 
-This README is the repository quick start. The [DHUN project website](https://99ggprooo00-code.github.io/DHUN/) is a separate build published from `website/` by GitHub Actions (`build_type: workflow`); see the [site publishing runbook](docs/runbooks/publishing-the-site.md).
+This README is the repository quick start. There is no separate hosted marketing
+site for this repository: the `website/` tree its publishing runbook describes is
+not part of this checkout, and the previous link pointed at another project's
+GitHub Pages. The app itself is what ships here.

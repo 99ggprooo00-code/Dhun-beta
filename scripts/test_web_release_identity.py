@@ -92,6 +92,26 @@ class WebReleaseIdentityTest(unittest.TestCase):
         self.assertIn("tar -xzf out/dhun-web-v1.00.001-beta.1.tar.gz", self.workflow)
         self.assertIn("npm start", self.workflow)
 
+    def test_public_surfaces_do_not_point_at_another_repository(self) -> None:
+        # This repository is independent. Its README, install guide, release
+        # notes, legal pages and the shipped browser client must not send a
+        # reader to another project for downloads, issues or source.
+        surfaces = [
+            "README.md",
+            "docs/INSTALL.md",
+            "docs/releases/v1.00.001-beta.1.md",
+            "docs/releases/rolling-beta.md",
+            "legal/about.md",
+            "legal/support.md",
+            "legal/security-reporting.md",
+        ]
+        for relative in surfaces:
+            with self.subTest(surface=relative):
+                self.assertNotIn("99ggprooo00-code/DHUN\b", read(relative))
+                self.assertNotIn("github.io/DHUN", read(relative))
+        # The package must describe its own repository.
+        self.assertIn("Dhun-beta", self.package["repository"]["url"])
+
     def test_readme_links_the_published_release(self) -> None:
         tag = self.builder_value("RELEASE_TAG")
         self.assertIn(f"/releases/tag/{tag}", read("README.md"))

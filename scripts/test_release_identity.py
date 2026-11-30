@@ -27,20 +27,25 @@ class ReleaseIdentityTest(unittest.TestCase):
         self.assertEqual(1, len(re.findall(r"\bversionCode = \d+\b", self.gradle)))
         self.assertEqual(1, len(re.findall(r'versionName = "\d+\.\d+\.\d+"', self.gradle)))
 
-    def test_workflow_fixed_version_matches_android_version_name(self):
-        version = re.search(r'versionName = "(\d+\.\d+\.\d+)"', self.gradle).group(1)
-        self.assertIn(f"version='v{version}'", self.workflow)
-        self.assertIn(f"--version '{version}'", self.workflow)
-        code = int(re.search(r"\bversionCode = (\d+)", self.gradle).group(1))
-        self.assertEqual(7, code, "public Android update must outrank v1.00.001")
-        self.assertIn(f"out '{version}' {code}", self.workflow)
-        for asset in (f"dhun-v{version}.apk", f"dhun-v{version}.msi"):
-            self.assertIn(asset, self.workflow)
+    def test_workflow_does_not_publish_the_fixed_public_identity(self):
+        # 2026-11-30: this repository publishes its own beta (v1.00.001-beta.1)
+        # and its own site. The fixed v1.00.002 / release-intent / purge path
+        # belonged to another project's release lineage; it must not resurface
+        # here, because a manual dispatch now resolves to the beta channel.
+        self.assertNotIn("--version 'v1.00.002'", self.workflow)
+        self.assertNotIn("--title \"DHUN v1.00.002", self.workflow)
+        self.assertNotIn("v1.00.002.md", self.workflow)
 
-    def test_release_notes_file_matches_the_fixed_version(self):
-        version = re.search(r'versionName = "(\d+\.\d+\.\d+)"', self.gradle).group(1)
-        self.assertTrue((ROOT / f"docs/releases/v{version}.md").is_file())
-        self.assertIn(f"--notes-file docs/releases/v{version}.md", self.workflow)
+    def test_gradle_still_declares_the_public_identity_unchanged(self):
+        # The Gradle identity stays as-is: it is what the public channel would
+        # use, and silently redefining it would mislabel any future build.
+        self.assertIn('versionName = "1.00.002"', self.gradle)
+        self.assertIn("versionCode = 7", self.gradle)
+
+    def test_published_notes_file_exists(self):
+        notes = ROOT / "docs/releases/v1.00.001-beta.1.md"
+        self.assertTrue(notes.is_file())
+        self.assertIn("--notes-file docs/releases/v1.00.001-beta.1.md", self.workflow)
 
     def test_installer_sequence_is_not_the_app_version(self):
         # The MSI counter is intentionally separate (see scripts/installer_version.py).

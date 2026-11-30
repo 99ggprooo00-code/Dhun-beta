@@ -14,13 +14,13 @@ Bugs and feature requests are handled in the project's public issue tracker on
 GitHub. There is no support desk, no service-level agreement and no response
 time. **[source]**
 
-- [Report a bug](https://github.com/99ggprooo00-code/DHUN/issues/new) — describe
+- [Report a bug](https://github.com/99ggprooo00-code/Dhun-beta/issues/new) — describe
   what you did, what happened, and what you expected.
-- [Request a feature](https://github.com/99ggprooo00-code/DHUN/issues/new) — say
+- [Request a feature](https://github.com/99ggprooo00-code/Dhun-beta/issues/new) — say
   what problem it solves.
-- [Browse open issues](https://github.com/99ggprooo00-code/DHUN/issues) — your
+- [Browse open issues](https://github.com/99ggprooo00-code/Dhun-beta/issues) — your
   problem may already be reported.
-- [Read the source](https://github.com/99ggprooo00-code/DHUN) — DHUN is
+- [Read the source](https://github.com/99ggprooo00-code/Dhun-beta) — DHUN is
   GPL-3.0; every claim on these pages can be checked against the code.
 
 When you report a playback or download problem, include the source/provider, platform, build version (About), steps and the visible
