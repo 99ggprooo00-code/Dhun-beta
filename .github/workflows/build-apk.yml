@@ -1,6 +1,6 @@
 name: Build APK
 
-# Fast, artifact-only debug APK for every push to main and every PR — the
+# Fast, artifact-only debug APK for every PR (and on demand) — the
 # job a reviewer/agent uses to sanity-check "does Android still assemble"
 # without waiting on the release pipeline. The public rolling DHUN beta and
 # fixed v1.00.002 release are created by `beta-release.yml`; this one only
@@ -17,8 +17,6 @@ name: Build APK
 # public versionCode 7 must not make a PR artifact a downgrade over a beta build.
 
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:

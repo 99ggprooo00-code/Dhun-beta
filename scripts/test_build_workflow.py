@@ -16,7 +16,7 @@ class BuildWorkflowTest(unittest.TestCase):
         self.publish = self.text.split("\n  publish:\n", 1)[1].split("\n  msi_evidence:\n", 1)[0]
 
     def test_typed_manual_input_defaults_to_build_only(self):
-        inputs = self.text.split("  workflow_dispatch:\n", 1)[1].split("  push:\n", 1)[0]
+        inputs = self.text.split("  workflow_dispatch:\n", 1)[1].split("  pull_request:\n", 1)[0]
         self.assertIn("      build_only:", inputs)
         self.assertIn("        type: boolean", inputs)
         self.assertIn("        default: true", inputs)
@@ -33,12 +33,19 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertIn("if: ${{ github.event_name == 'workflow_dispatch' && inputs.purge_legacy_dev_releases }}", self.publish)
         self.assertIn("fetch-depth: 2", self.text)
         self.assertIn("python scripts/release_plan.py", self.text)
-        self.assertIn("- '.github/release-intent/v1.00.002'", self.text)
+        # Native publication is dispatch-only since 2026-11-30, so the intent
+        # path is no longer a push trigger; release_plan.py still recognises it
+        # and scripts/test_release_plan.py covers that decision.
+        release_plan = (WORKFLOW.parents[2] / "scripts/release_plan.py").read_text()
+        self.assertIn('INTENT = ".github/release-intent/v1.00.002"', release_plan)
 
     def test_popup_merge_preserves_rolling_beta_with_one_shot_build_only_intent(self):
         marker = ".github/release-intent/preserve-rolling-beta-pr223"
         repository = WORKFLOW.parents[2]
-        self.assertIn(f"- '{marker}'", self.text)
+        # The marker file and its parser branch are retained history. The
+        # workflow-wide `push` trigger they qualified was removed on
+        # 2026-11-30 (see the header comment in beta-release.yml), so the
+        # parser branch is what still has to be tested.
         self.assertTrue((repository / marker).is_file())
         release_plan = (repository / "scripts/release_plan.py").read_text()
         self.assertIn(f'PRESERVE_BETA = "{marker}"', release_plan)
@@ -46,11 +53,12 @@ class BuildWorkflowTest(unittest.TestCase):
         self.assertIn("needs.release_plan.outputs.build_only == 'false'", self.publish)
 
     def test_release_facing_docs_trigger_beta_without_broad_docs_triggers(self):
-        push = self.text.split("  push:\n", 1)[1].split("\n\npermissions:", 1)[0]
-        self.assertIn("- 'README.md'", push)
-        self.assertIn("- 'docs/INSTALL.md'", push)
-        self.assertIn("- 'docs/releases/rolling-beta.md'", push)
-        self.assertNotIn("- 'docs/**'", push)
+        # `push` was removed on 2026-11-30 so a web release merge cannot also
+        # republish the native beta from ungated bytes. Whatever trigger is
+        # reinstated must stay narrow: never `docs/**`, and the notes file the
+        # publish job uses must be a real committed document.
+        self.assertNotIn("  push:\n    branches: [main]", self.text)
+        self.assertNotIn("- 'docs/**'", self.text)
         self.assertIn("--notes-file docs/releases/rolling-beta.md", self.publish_beta)
 
     def test_rolling_beta_notes_link_only_current_assets_and_existing_docs(self):
@@ -69,10 +77,10 @@ class BuildWorkflowTest(unittest.TestCase):
                 self.assertTrue((repository / path).is_file(), f"release note link does not resolve: {path}")
 
     def test_ordinary_app_code_merge_updates_only_the_public_rolling_beta_release(self):
-        push = self.text.split("  push:\n", 1)[1].split("\n\npermissions:", 1)[0]
-        self.assertIn("branches: [main]", push)
-        for path in ("shared/**", "app-android/**", "app-desktop/**", "gradle/**"):
-            self.assertIn(f"- '{path}'", push)
+        # Since 2026-11-30 the rolling beta is published only by an explicit
+        # operator dispatch. What must stay true: main-only, green package
+        # jobs, beta channel, build_only=false, and the four-installer release.
+        self.assertIn("  pull_request:\n    branches: [main]", self.text)
         self.assertIn("github.event_name == 'push'", self.publish_beta)
         self.assertIn("github.ref == 'refs/heads/main'", self.publish_beta)
         self.assertIn("needs: [release_plan, apk, msi]", self.publish_beta)

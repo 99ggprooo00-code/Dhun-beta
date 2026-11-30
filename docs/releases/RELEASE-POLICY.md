@@ -81,6 +81,44 @@ Expected for the current test key: certificate SHA-256 `d8e57ec69f40956d34adff13
 | Human approval before fixed publishing | The reviewed PR adding `.github/release-intent/v1.00.002` selects a fixed public build exactly once when merged into `main`; a manual `workflow_dispatch` with `build_only=false` remains supported. Either path requires APK/MSI gates and a verified draft before publication. Ordinary `main` pushes can update only rolling beta, not a fixed tag. | **[decision]** add a protected approval environment for future fixed release jobs |
 | Hardware acceptance (Android, Windows) | Not complete; individual install reports and hosted checks are not a full device/playback/accessibility/performance matrix | Required before broad "works on device" claims |
 
+## 5a. Web client release channel (2026-11-30)
+
+This repository also ships a browser client (root `src/` + `server.ts`). Its
+first release is `1.0.0-beta.1`, tag `v1.00.001-beta.1`, release name
+**DHUN beta v1.00.001** — a prerelease, not Latest, published by
+`.github/workflows/web-release.yml`.
+
+| Item | Value |
+|---|---|
+| npm package version | `1.0.0-beta.1` (SemVer, matching the changelog's stated default) |
+| Git tag / release | `v1.00.001-beta.1` / `DHUN beta v1.00.001` |
+| Notes file | `docs/releases/v1.00.001-beta.1.md` |
+| Assets | `dhun-web-v1.00.001-beta.1.tar.gz` + `.sha256` + `.provenance.txt` (exactly three) |
+| Identity gate | `scripts/test_web_release_identity.py` |
+| Publish trigger | push to `main` touching the app/server/workflow, or manual dispatch (`build_only` skips publishing) |
+
+The tag keeps the project's padded `<major>.<2-digit minor>.<3-digit patch>`
+scheme and adds a SemVer beta pre-release suffix, so `v1.00.001-beta.1` can sit
+beside the immutable native `v1.00.001` without colliding with it or being
+mistaken for it. The release workflow refuses to republish over an existing
+tag: a new web beta needs a version bump in `package.json`,
+`scripts/build_release.py` and a new notes file.
+
+The bundle is self-hostable, not a hosted demo. GitHub Pages can serve the
+project site, but it cannot run the InnerTube proxy the client calls under
+`/api/ytm/*`, so no hosted build of the client is claimed.
+
+**Native publication is now dispatch-only.** `beta-release.yml` no longer
+triggers on `push` to `main` (2026-11-30). Before that change, any qualifying
+push — including a web-release merge that touches `README.md` — would have
+deleted and recreated the untouched native `beta` release at a commit whose
+APK/MSI gates never ran. The native rolling beta is still replaced, but only by
+an explicit `workflow_dispatch` with `build_only: false` after its gates pass.
+`build-apk.yml` likewise runs on pull requests and dispatch only. The one-shot
+release-intent files, the `preserve-rolling-beta-pr223` marker and
+`scripts/release_plan.py` are unchanged; the manual public path still requires
+`build_only: false` on `refs/heads/main`.
+
 ## 6. Known risks in the publish path (not yet changed)
 
 - `publish.sh` at the repository root rewrites `origin` to an SSH remote and pushes `main` directly. It is not part of the release path, but it bypasses CI. **[decision]** remove it or move it under `.ai/`.
