@@ -77,6 +77,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # The committed wrapper is not executable for the runner's user on a
+      # fresh checkout, and `./gradlew` then fails with exit 126 before any
+      # build starts. build-apk.yml already does this; this workflow did not.
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -277,6 +283,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+
+      # The committed wrapper is not executable for the runner's user on a
+      # fresh checkout, and `./gradlew` then fails with exit 126 before any
+      # build starts. build-apk.yml already does this; this workflow did not.
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
       - uses: actions/setup-java@v5
         with:
