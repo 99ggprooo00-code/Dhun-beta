@@ -1,0 +1,1788 @@
+{
+  "currentVideoEndpoint": {
+    "watchEndpoint": {
+      "videoId": "utwMHfDZ6SA"
+    }
+  },
+  "contents": {
+    "singleColumnMusicWatchNextResultsRenderer": {
+      "tabbedRenderer": {
+        "watchNextTabbedResultsRenderer": {
+          "tabs": [
+            {
+              "tabRenderer": {
+                "content": {
+                  "musicQueueRenderer": {
+                    "content": {
+                      "playlistPanelRenderer": {
+                        "contents": [
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Bohemian Rhapsody"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Queen"
+                                  }
+                                ]
+                              },
+                              "videoId": "utwMHfDZ6SA",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "5:55"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_utwMHfDZ6SA=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Don't Stop Me Now"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Queen"
+                                  }
+                                ]
+                              },
+                              "videoId": "I7HR7Nd2FqU",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "3:29"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_I7HR7Nd2FqU=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 3"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_03_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_03_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 4"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_04_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_04_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 5"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_05_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_05_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 6"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_06_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_06_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 7"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_07_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_07_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 8"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_08_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_08_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 9"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_09_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_09_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 10"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_10_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_10_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 11"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_11_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_11_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 12"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_12_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_12_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 13"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_13_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_13_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 14"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_14_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_14_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 15"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_15_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_15_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 16"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_16_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_16_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 17"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_17_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_17_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 18"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_18_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_18_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 19"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_19_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_19_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 20"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_20_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_20_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 21"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_21_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_21_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 22"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_22_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_22_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 23"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_23_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_23_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 24"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_24_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_24_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 25"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_25_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_25_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 26"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_26_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_26_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 27"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_27_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_27_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 28"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_28_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_28_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 29"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_29_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_29_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 30"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_30_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_30_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 31"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_31_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_31_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 32"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_32_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_32_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 33"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_33_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_33_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 34"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_34_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_34_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 35"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_35_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_35_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 36"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_36_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_36_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 37"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_37_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_37_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 38"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_38_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_38_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 39"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_39_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_39_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 40"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_40_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_40_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 41"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_41_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_41_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 42"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_42_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_42_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 43"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_43_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_43_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 44"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_44_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_44_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 45"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_45_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_45_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 46"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_46_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_46_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 47"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_47_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_47_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 48"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_48_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_48_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 49"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_49_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_49_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "playlistPanelVideoRenderer": {
+                              "title": {
+                                "runs": [
+                                  {
+                                    "text": "Radio Track 50"
+                                  }
+                                ]
+                              },
+                              "longBylineText": {
+                                "runs": [
+                                  {
+                                    "text": "Classic Rock Artist"
+                                  }
+                                ]
+                              },
+                              "videoId": "radio_50_vid",
+                              "lengthText": {
+                                "runs": [
+                                  {
+                                    "text": "4:00"
+                                  }
+                                ]
+                              },
+                              "thumbnail": {
+                                "thumbnails": [
+                                  {
+                                    "url": "https://lh3.googleusercontent.com/radio_radio_50_vid=w120-h120",
+                                    "width": 120,
+                                    "height": 120
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ],
+                        "continuations": [
+                          {
+                            "nextRadioContinuationData": {
+                              "continuation": "CDISNRILeHBNNTllNmx5d3MiEVJEQU1WTXV0d01IZkRaNlNBODH6ARBENjI1QUI0MDI5NEQzODFEGAo%3D"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
