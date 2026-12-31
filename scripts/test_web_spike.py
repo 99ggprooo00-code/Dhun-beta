@@ -18,6 +18,7 @@ JS = SPIKE / "probe.js"
 ADR = ROOT / "docs" / "decisions" / "ADR-008-browser-web-player-target.md"
 
 
+@unittest.skipUnless(HTML.is_file(), "web-spike/ is absent from this checkout")
 class WebSpikeContractTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -74,6 +74,22 @@ published as a prerelease with a checksummed self-hostable bundle.
 
 ## [Unreleased]
 
+### CI passes on this repository's own inputs (2026-11-30)
+
+The required `CI` workflow failed at step 3 (`Packaging and fixture helper tests`)
+on every push and PR: `unittest discover -s scripts` ran 18 failures and 79 errors
+from test modules whose `website/`, `web-spike/` and `tests/fixtures/` input trees
+are not part of this checkout, so every later compile/test step was skipped.
+
+- **Missing inputs now skip, they do not fail, and no tests were deleted.** Guards
+  follow the existing `@unittest.skipUnless(APP_WEB.is_dir(), ...)` convention and
+  are conditional on the actual input files, so every skipped test runs again if
+  those trees are restored. `unittest discover -s scripts -p 'test_*.py'` now
+  reports 430 tests, OK (skipped=52).
+- **The README website contract now protects independence.** The test that
+  asserted a link to `99ggprooo00-code.github.io/DHUN` instead asserts that this
+  repository's README does not redirect to another project's site.
+
 ### This repository ships its own installers (2026-11-30)
 
 Following review of v1.00.001-beta.1: the release offered only a web bundle and

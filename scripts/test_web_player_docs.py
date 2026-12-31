@@ -25,6 +25,13 @@ import web_player_docs as docs  # noqa: E402
 
 REAL = docs.DEFAULT_DIR
 
+REQUIRES_WEBSITE_BROWSER = unittest.skipUnless(
+    (docs.REPO_ROOT / "website" / "tests" / "browser.mjs").is_file(),
+    "website/tests/browser.mjs is absent from this checkout",
+)
+
+
+
 
 class DocsCopyMixin:
     """A writable copy of `docs/web-player/`, so a test can break it."""
@@ -62,6 +69,7 @@ class DocsCopyMixin:
 
 
 class TheRealDirectoryPasses(unittest.TestCase):
+    @REQUIRES_WEBSITE_BROWSER
     def test_the_checked_in_documents_pass_every_rule(self) -> None:
         self.assertEqual(docs.check(REAL), [])
 
@@ -168,6 +176,7 @@ class SuiteSize(DocsCopyMixin, unittest.TestCase):
             problems,
         )
 
+    @REQUIRES_WEBSITE_BROWSER
     def test_the_python_suite_count_is_not_judged_as_javascript(self) -> None:
         root = self.copy_docs()
         self.edit(root, "IMPLEMENTATION-STATUS.md", "466 tests OK", "1 tests OK")
@@ -224,6 +233,7 @@ class RetiredNames(DocsCopyMixin, unittest.TestCase):
         problems = docs.check(root)
         self.assertTrue(any("js/source.js" in problem for problem in problems), problems)
 
+    @REQUIRES_WEBSITE_BROWSER
     def test_a_mention_that_says_it_is_gone_passes(self) -> None:
         root = self.copy_docs()
         self.edit(

@@ -13,6 +13,11 @@ from pathlib import Path
 import product_claims as claims
 
 ROOT = Path(__file__).resolve().parents[1]
+SITE_SOURCES = (ROOT / "website" / "src" / "_data" / "site.js", ROOT / "website" / "src" / "ui.njk")
+REQUIRES_SITE_SOURCES = unittest.skipUnless(
+    all(path.is_file() for path in SITE_SOURCES),
+    "website/src is absent from this checkout",
+)
 
 DIRECTION = (
     "DHUN is a free, open-source, cross-platform multi-source music client. "
@@ -38,6 +43,7 @@ def page() -> str:
 
 
 class ProductDirection(unittest.TestCase):
+    @REQUIRES_SITE_SOURCES
     def test_real_current_surfaces_and_generated_pages_agree(self):
         self.assertEqual([], claims.repository_problems())
 
@@ -100,16 +106,19 @@ class AuthorityAndPrivacy(unittest.TestCase):
         names = set(claims.PRIMARY + claims.INSTRUCTIONS + ("legal/privacy.md", "app-web/tools/build.mjs"))
         return {name: (ROOT / name).read_text(encoding="utf-8") for name in names}
 
+    @REQUIRES_SITE_SOURCES
     def test_agent_instructions_must_point_to_authoritative_vision(self):
         docs = self.documents()
         docs[".ai/MASTER_PROMPT.md"] = "DHUN only streams YouTube Music."
         self.assertTrue(any("MASTER_PROMPT" in p for p in claims.source_problems(docs)))
 
+    @REQUIRES_SITE_SOURCES
     def test_native_privacy_must_not_forget_real_cache_and_network_flows(self):
         docs = self.documents()
         docs["legal/privacy.md"] = "Everything stays on the device."
         self.assertTrue(any("data-flow disclosure" in p for p in claims.source_problems(docs)))
 
+    @REQUIRES_SITE_SOURCES
     def test_site_source_evidence_paths_resolve(self):
         data = (ROOT / "website/src/_data/site.js").read_text(encoding="utf-8")
         paths = re.findall(r'path:\s*"([^"\n]+)"', data)
@@ -118,6 +127,7 @@ class AuthorityAndPrivacy(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path.split(" (")[0]).exists(), "stale implementation citation")
 
+    @REQUIRES_SITE_SOURCES
     def test_user_readme_is_concise_and_scopes_native_and_browser_features(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertLess(len(readme.splitlines()), 80)

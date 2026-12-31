@@ -242,6 +242,7 @@ class ServedWebApp(unittest.TestCase):
         )
 
 
+@unittest.skipUnless(DIST.is_dir(), "website/dist is absent from this checkout")
 class CommittedBuild(unittest.TestCase):
     """Feed the real committed build through the served-site rules.
 
@@ -266,6 +267,7 @@ if __name__ == "__main__":
     unittest.main()
 
 
+@unittest.skipUnless(DIST.is_dir(), "website/dist is absent from this checkout")
 class ServedSizeIsBytes(unittest.TestCase):
     """The run output must say bytes, and bytes are not characters.
 

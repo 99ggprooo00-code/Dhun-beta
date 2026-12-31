@@ -28,6 +28,10 @@ class FixtureValidationTest(unittest.TestCase):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "non-JSON numeric"):
                 self.validate_text('{"value": ' + value + '}')
 
+    @unittest.skipUnless(
+        all(root.is_dir() for root in FIXTURE_ROOTS),
+        "a fixture root is absent from this checkout",
+    )
     def test_checked_in_inputs_are_valid(self):
         files = fixture_files(FIXTURE_ROOTS)
         self.assertTrue(files, "fixture validation must not silently check nothing")
