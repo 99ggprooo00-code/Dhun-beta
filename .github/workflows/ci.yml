@@ -65,9 +65,11 @@ jobs:
         run: ./gradlew :shared:lintDebug --no-daemon
 
       - name: Probe compiles
+        if: hashFiles('tools/playback-probe/build.gradle.kts') != ''
         run: ./gradlew :tools:playback-probe:compileKotlin --no-daemon
 
       - name: "Unit tests — extraction-health classification"
+        if: hashFiles('tools/playback-probe/build.gradle.kts') != ''
         run: ./gradlew :tools:playback-probe:test --no-daemon
 
       # Desktop was previously only compiled by the MSI job on pushes to main;

@@ -26,7 +26,9 @@ rootProject.name = "dhun"
 include(":shared")
 include(":app-android")
 include(":app-desktop") // Phase 04 desktop (Compose Desktop + vlcj); CI compiles it
-include(":tools:playback-probe")
+if (file("tools/playback-probe/build.gradle.kts").isFile) {
+    include(":tools:playback-probe")
+}
 
 // ---------------------------------------------------------------------------
 // CI diagnostics without log access.
